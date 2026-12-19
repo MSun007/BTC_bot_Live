@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "allow_neutral_breakout_entry": false,
+  "version": "symmetric_trend_plan_v1",
+  "breakout_hours": 24,
+  "trend_hours": 20,
+  "momentum_hours": 3,
+  "minimum_volume_ratio": 1.0,
+  "add_progress_atr": 0.5,
+  "initial_contracts": 4,
+  "position_size_ladder": [4, 6, 10, 15, 20],
+  "max_contracts": 20,
+  "max_adds": 4,
+  "min_entry_net_reward_r": 0.25,
+  "min_add_net_reward_r": 0.75,
+  "min_reward_cost_multiple": 3.0,
+  "profit_objective_r": 1.0
+}
