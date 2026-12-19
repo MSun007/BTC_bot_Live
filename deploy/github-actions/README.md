@@ -22,8 +22,8 @@ GitHub runner instead of the owner's PC.
 ## One-time setup (about 10 minutes, owner)
 
 1. From a machine with `gcloud` signed in as the project owner:
-   `bash deploy/github-actions/setup_gcp.sh` (dry run, prints every command),
-   then `bash deploy/github-actions/setup_gcp.sh --apply`.
+   `python deploy/github-actions/setup_gcp.py` (dry run, prints every change),
+   then `python deploy/github-actions/setup_gcp.py --apply`.
 2. GitHub > Settings > Environments > New environment `larry-deploy`:
    required reviewer = yourself, "Prevent self-review" off, deployment
    branches = `main` only.
