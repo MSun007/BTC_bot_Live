@@ -281,6 +281,32 @@ CLARITY_CSS = r"""
 .cl-small{font-size:.68rem;color:var(--sub);line-height:1.4;margin-top:8px}
 .cl-good{color:var(--green)}.cl-bad{color:var(--red)}.cl-muted{color:var(--muted)}
 .cl-dir{font-weight:800}
+
+/* ---- HUD theme: deep navy, cyan glass, gold accents ---- */
+:root{--bg:#02060c;--card:#06101b;--card2:#0a1828;--panel:#050d17;--line:rgba(0,229,255,.16);--border:rgba(0,229,255,.16);--text:#e6f7ff;--sub:#8fb3c9;--muted:#5d7b91;--brand:#ffb627;--brand-soft:rgba(255,182,39,.12);--blue:#00e5ff;--green:#34e39a;--red:#ff5468;--orange:#ffb627;--cyan:#00e5ff}
+body{background:radial-gradient(1100px 600px at 80% -10%,rgba(0,229,255,.10),transparent 60%),radial-gradient(900px 600px at -10% 10%,rgba(255,182,39,.06),transparent 55%),linear-gradient(rgba(0,229,255,.035) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgba(0,229,255,.035) 1px,transparent 1px) 0 0/32px 100%,var(--bg)!important}
+.hero{background:linear-gradient(160deg,rgba(0,229,255,.08),rgba(6,16,27,.95) 45%,rgba(2,6,12,.98))!important;border:1px solid rgba(0,229,255,.32)!important;box-shadow:0 0 0 1px rgba(0,229,255,.05) inset,0 0 40px rgba(0,229,255,.10)}
+.hero::before{background:linear-gradient(90deg,transparent,var(--cyan) 25%,var(--brand) 50%,var(--cyan) 75%,transparent)!important}
+.hero::after{width:260px!important;height:260px!important;top:-90px!important;right:-60px!important;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.28) 0 8%,transparent 9% 22%,rgba(0,229,255,.18) 23% 24%,transparent 25% 38%,rgba(255,182,39,.16) 39% 40%,transparent 41%)!important}
+.brand{letter-spacing:.14em!important;text-transform:uppercase;font-size:1.05rem!important;color:#bff6ff;text-shadow:0 0 14px rgba(0,229,255,.45)}
+.price{color:#fff3d6!important;text-shadow:0 0 22px rgba(255,182,39,.45)!important}
+.card{position:relative;background:linear-gradient(180deg,rgba(0,229,255,.045),rgba(6,16,27,.92) 38%)!important;border:1px solid var(--line)!important;box-shadow:0 0 0 1px rgba(0,229,255,.03) inset,0 12px 34px rgba(0,0,0,.5)!important;backdrop-filter:blur(2px)}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border-color:rgba(0,229,255,.75);border-style:solid}
+.card::before{top:-1px;left:-1px;border-width:2px 0 0 2px;border-top-left-radius:14px}
+.card::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;border-bottom-right-radius:14px}
+.card h2,h2{color:#9fefff!important;text-transform:uppercase;letter-spacing:.12em!important;font-size:.8rem!important}
+.method-badge{background:rgba(255,182,39,.10)!important;color:#ffcf6e!important;border:1px solid rgba(255,182,39,.28)}
+.metric,.cl-kpi,.v12-card,.intel-card{background:linear-gradient(180deg,rgba(0,229,255,.05),rgba(10,24,40,.9))!important;border:1px solid rgba(0,229,255,.12)!important}
+.cl-kpi .v,.metric .val{text-shadow:0 0 12px rgba(0,229,255,.18)}
+.cl-good{color:var(--green);text-shadow:0 0 10px rgba(52,227,154,.35)}.cl-bad{color:var(--red);text-shadow:0 0 10px rgba(255,84,104,.35)}
+.cl-wf-bar.tot{background:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.6)}
+.cl-wf-bar.pos{box-shadow:0 0 10px rgba(52,227,154,.45)}.cl-wf-bar.neg{box-shadow:0 0 10px rgba(255,84,104,.4)}
+.cl-wf-track{background:rgba(0,229,255,.06)!important}
+.cl-toggle{border-color:rgba(0,229,255,.3)}.cl-toggle button.on{background:rgba(0,229,255,.14);color:#c9faff;box-shadow:0 0 14px rgba(0,229,255,.25) inset}
+.cl-callout{border-color:rgba(255,182,39,.45);background:rgba(255,182,39,.07)}
+.pill{border-color:rgba(0,229,255,.22)!important;background:rgba(0,229,255,.05)!important}
+.advanced-diagnostics>summary{border-color:rgba(0,229,255,.25)!important}
+.table th,.cl-table th{color:#6fd3e6!important}
 @media(max-width:900px){.cl-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-two{grid-template-columns:1fr}.cl-wf-row{grid-template-columns:110px 1fr 90px}}
 """
 
@@ -432,21 +458,21 @@ CLARITY_JS = r"""
     const t0=pts[0].t,t1=pts[pts.length-1].t, base=d.starting_equity;
     let lo=Math.min(base,...pts.map(p=>p.y)), hi=Math.max(base,...pts.map(p=>p.y)); const pad=(hi-lo)*0.08||10; lo-=pad; hi+=pad;
     const X=t=>pl+(t-t0)/((t1-t0)||1)*(W-pl-pr), Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
-    g.strokeStyle='rgba(148,163,184,.12)'; g.lineWidth=1; g.fillStyle='#5f6a7c'; g.font='11px system-ui'; g.textAlign='right';
+    g.strokeStyle='rgba(0,229,255,.08)'; g.lineWidth=1; g.fillStyle='#5f6a7c'; g.font='11px system-ui'; g.textAlign='right';
     for(let i=0;i<=4;i++){ const v=lo+(hi-lo)*i/4, y=Y(v); g.beginPath(); g.moveTo(pl,y); g.lineTo(W-pr,y); g.stroke(); g.fillText(money(v,0),pl-6,y+4); }
     g.textAlign='left';
     // drawdown shading between running peak and equity
-    let peak=-Infinity; g.fillStyle='rgba(240,86,92,.16)'; g.beginPath(); const pk=[];
+    let peak=-Infinity; g.fillStyle='rgba(255,84,104,.14)'; g.beginPath(); const pk=[];
     pts.forEach(p=>{peak=Math.max(peak,p.y); pk.push(peak);});
     pts.forEach((p,i)=>{ const x=X(p.t); if(i===0) g.moveTo(x,Y(pk[i])); else g.lineTo(x,Y(pk[i])); });
     for(let i=pts.length-1;i>=0;i--) g.lineTo(X(pts[i].t),Y(pts[i].y)); g.closePath(); g.fill();
     // starting equity
     g.setLineDash([3,4]); g.strokeStyle='rgba(148,163,184,.5)'; g.beginPath(); g.moveTo(pl,Y(base)); g.lineTo(W-pr,Y(base)); g.stroke();
     // release markers
-    g.strokeStyle='rgba(247,147,26,.55)'; g.fillStyle='#f7931a'; g.font='10px system-ui';
+    g.strokeStyle='rgba(255,182,39,.6)'; g.fillStyle='#ffb627'; g.font='10px system-ui';
     (d.releases||[]).forEach((rel,i)=>{ const t=Date.parse(rel.deployed_at); if(!(t>=t0&&t<=t1)) return; const x=X(t); g.beginPath(); g.moveTo(x,pt); g.lineTo(x,H-pb); g.stroke(); g.fillText(String(i+1),x+3,pt-8); });
     g.setLineDash([]);
-    g.strokeStyle='#4da3ff'; g.lineWidth=2; g.beginPath(); pts.forEach((p,i)=>{const x=X(p.t),y=Y(p.y); if(i) g.lineTo(x,y); else g.moveTo(x,y);}); g.stroke();
+    g.strokeStyle='#00e5ff'; g.shadowColor='rgba(0,229,255,.7)'; g.shadowBlur=8; g.lineWidth=2; g.beginPath(); pts.forEach((p,i)=>{const x=X(p.t),y=Y(p.y); if(i) g.lineTo(x,y); else g.moveTo(x,y);}); g.stroke(); g.shadowBlur=0;
     g.fillStyle='#5f6a7c'; g.font='11px system-ui'; g.fillText(et(new Date(t0).toISOString()),pl,H-6); g.textAlign='right'; g.fillText(et(new Date(t1).toISOString()),W-pr,H-6); g.textAlign='left';
     chart={pts,X,Y,pk,W,H,pl,pr,rels:(d.releases||[])};
   }
