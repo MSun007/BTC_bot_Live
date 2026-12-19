@@ -184,3 +184,9 @@ def install_dashboard(d, snapshot_loader=None):
         d.app.view_functions["paper_health"] = paper_health
     else:
         d.app.add_url_rule("/api/paper-health", "paper_health", paper_health)
+
+    # Performance-first panels and layout (gross/fees/funding/net, whole trades,
+    # R multiples, marked drawdown, release markers). Installed last so it sees
+    # the paper adapters above.
+    import dashboard_clarity
+    dashboard_clarity.install(d)
