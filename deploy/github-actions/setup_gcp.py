@@ -105,8 +105,11 @@ member = f"serviceAccount:{SA}"
 print("3. Paper VM: SSH with sudo on larry-paper only, through IAP")
 change("projects", "add-iam-policy-binding", PROJECT, "--member", member, "--role", "roles/compute.viewer",
        "--condition", "None")
-for role in ("roles/compute.osAdminLogin", "roles/iap.tunnelResourceAccessor"):
-    change("compute", "instances", "add-iam-policy-binding", VM, "--zone", VM_ZONE, "--member", member, "--role", role)
+change("compute", "instances", "add-iam-policy-binding", VM, "--zone", VM_ZONE, "--member", member,
+       "--role", "roles/compute.osAdminLogin")
+# The IAP role is granted on the IAP tunnel resource for this VM, not on the VM itself.
+change("iap", "tcp", "iam", "add-iam-policy-binding", "--resource-type=compute", "--zone", VM_ZONE,
+       "--instance", VM, "--member", member, "--role", "roles/iap.tunnelResourceAccessor")
 if vm_sa:
     change("iam", "service-accounts", "add-iam-policy-binding", vm_sa, "--member", member,
            "--role", "roles/iam.serviceAccountUser")
