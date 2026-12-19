@@ -1,0 +1,124 @@
+name: Deploy Larry
+# Manual only. Each run waits for Mehdi's approval on the `larry-deploy`
+# environment (GitHub app: Actions > run > Review deployments) before it can
+# get Google Cloud credentials. Credentials come from Workload Identity
+# Federation: no key is stored in GitHub. See deploy/github-actions/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'paper (engine on the VM), dashboard (new revision, no traffic), or promote-dashboard (send 100% traffic to a revision)'
+        required: true
+        type: choice
+        options: [paper, dashboard, promote-dashboard]
+      release_dir:
+        description: 'Folder under deploy/, e.g. paper-20261219-alpha or dashboard-20261219-clarity (not used by promote-dashboard)'
+        required: false
+        type: string
+      revision:
+        description: 'promote-dashboard only: revision name to send 100% of traffic to'
+        required: false
+        type: string
+      allow_open:
+        description: 'paper only: pass --allow-open to deploy.py'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-larry
+  cancel-in-progress: false
+
+env:
+  PROJECT: btc-bot-v1-live
+  VM: larry-paper
+  VM_ZONE: us-west1-b
+  RUN_SERVICE: perp-bot-dashboard
+  RUN_REGION: us-east1
+  IMAGE_REPO: us-east1-docker.pkg.dev/btc-bot-v1-live/cloud-run-source-deploy/perp-bot-dashboard
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: larry-deploy
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check inputs
+        env:
+          TARGET: ${{ inputs.target }}
+          RELEASE_DIR: ${{ inputs.release_dir }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET" == promote-dashboard ]]; then
+            [[ "$REVISION" =~ ^perp-bot-dashboard-[a-z0-9-]+$ ]] || { echo "bad revision"; exit 1; }
+          else
+            [[ "$RELEASE_DIR" =~ ^[a-z0-9][a-z0-9-]+$ && -d "deploy/$RELEASE_DIR" ]] || { echo "no such deploy/ folder"; exit 1; }
+          fi
+          if [[ "$TARGET" == paper ]]; then
+            [[ -f "deploy/$RELEASE_DIR/build_package.py" && -f "deploy/$RELEASE_DIR/deploy.py" ]] || { echo "paper release needs build_package.py and deploy.py"; exit 1; }
+          fi
+          if [[ "$TARGET" == dashboard ]]; then
+            [[ -f "deploy/$RELEASE_DIR/Dockerfile" ]] || { echo "dashboard release needs a Dockerfile"; exit 1; }
+          fi
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy paper engine to the VM
+        if: inputs.target == 'paper'
+        env:
+          RELEASE_DIR: ${{ inputs.release_dir }}
+          ALLOW_OPEN: ${{ inputs.allow_open }}
+        run: |
+          set -euo pipefail
+          PKG="/tmp/$RELEASE_DIR.tar.gz"
+          python3 "deploy/$RELEASE_DIR/build_package.py" "$PKG" | tee build.out
+          SHA=$(awk 'END{print $1}' build.out)
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "could not read package sha256"; exit 1; }
+          SSH="--zone $VM_ZONE --project $PROJECT --tunnel-through-iap --quiet"
+          gcloud compute scp $SSH "$PKG" "deploy/$RELEASE_DIR/deploy.py" "$VM:/tmp/"
+          EXTRA=""; [[ "$ALLOW_OPEN" == true ]] && EXTRA="--allow-open"
+          gcloud compute ssh "$VM" $SSH -- \
+            sudo /opt/larry-paper/venv/bin/python /tmp/deploy.py \
+            --package "/tmp/$RELEASE_DIR.tar.gz" --sha256 "$SHA" $EXTRA
+
+      - name: Build dashboard image on the serving image, deploy with no traffic
+        if: inputs.target == 'dashboard'
+        env:
+          RELEASE_DIR: ${{ inputs.release_dir }}
+        run: |
+          set -euo pipefail
+          SERVING=$(gcloud run services describe "$RUN_SERVICE" --region "$RUN_REGION" --project "$PROJECT" \
+            --format=json | python3 -c 'import json,sys; t=json.load(sys.stdin)["status"]["traffic"]; print(max(t, key=lambda x: x.get("percent",0))["revisionName"])')
+          DIGEST=$(gcloud run revisions describe "$SERVING" --region "$RUN_REGION" --project "$PROJECT" \
+            --format='value(status.imageDigest)')
+          echo "Layering on $SERVING ($DIGEST)"
+          gcloud auth configure-docker us-east1-docker.pkg.dev --quiet
+          SUFFIX=$(echo "$RELEASE_DIR" | sed 's/^dashboard-//')
+          IMAGE="$IMAGE_REPO:$SUFFIX-${GITHUB_SHA::7}"
+          docker build -f "deploy/$RELEASE_DIR/Dockerfile" --build-arg BASE="$DIGEST" -t "$IMAGE" .
+          docker push "$IMAGE"
+          gcloud run deploy "$RUN_SERVICE" --region "$RUN_REGION" --project "$PROJECT" --image "$IMAGE" \
+            --no-traffic --tag preview --revision-suffix "$SUFFIX-${GITHUB_SHA::7}"
+          echo "Preview: tagged URL above. Promote with target=promote-dashboard revision=$RUN_SERVICE-$SUFFIX-${GITHUB_SHA::7}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Rollback: promote-dashboard revision=$SERVING" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Send 100% of dashboard traffic to a revision
+        if: inputs.target == 'promote-dashboard'
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          gcloud run services update-traffic "$RUN_SERVICE" --region "$RUN_REGION" --project "$PROJECT" \
+            --to-revisions "$REVISION=100"
