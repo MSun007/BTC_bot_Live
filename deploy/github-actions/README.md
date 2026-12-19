@@ -32,9 +32,10 @@ GitHub runner instead of the owner's PC.
 
 ## Deploying from the phone
 
-Ask Claude in the project ("deploy paper-20261219-alpha"), or in the GitHub
-app open Actions > Deploy Larry > Run workflow. Then approve the pending
-deployment in the GitHub app.
+In the GitHub app open the repo > Actions > Deploy Larry > Run workflow, pick
+the target and folder, then approve the pending deployment (the run pauses
+until you do). Claude can prepare the release folder and tell you what to
+enter; the cloud workspace cannot start the workflow itself.
 
 | target | inputs | does |
 |---|---|---|
