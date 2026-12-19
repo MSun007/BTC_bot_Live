@@ -75,11 +75,16 @@ def evaluate(candles, macro, expected, signed, campaign, *, atr, volume_ratio, e
         invalidated = bool(invalidation and direction*(close-invalidation)<=0)
         result.update(side=side, intent="HOLD", phase="OPEN", reason="Trend position held", warnings=warnings,
                       invalidation_price=invalidation)
-        if invalidated or len(warnings)>=2 or result["scenarios"][other]["qualified"]:
+        warning_exits = p.get("plan_warning_exits", True)
+        if not warning_exits:
+            # 2026-12 alpha: deterioration warnings, invalidation and opposite
+            # entries are reported only. Per-leg stops and ATR trails own exits.
+            result["warning_exits"] = False
+        if warning_exits and (invalidated or len(warnings)>=2 or result["scenarios"][other]["qualified"]):
             result.update(intent="EXIT",phase="EXIT", reason="Campaign invalidation" if invalidated else "; ".join(warnings) or "Opposite entry confirmed")
-        elif warnings and not campaign.get("warning_reduced"):
+        elif warning_exits and warnings and not campaign.get("warning_reduced"):
             result.update(intent="REDUCE",phase="REDUCE",reason="; ".join(warnings))
-        elif not warnings:
+        elif not warnings or not warning_exits:
             extreme = max(c["high"] for c in recent) if signed>0 else min(c["low"] for c in recent)
             aligned = macro == ("BULLISH" if signed>0 else "BEARISH") and volume_ratio>=p["minimum_volume_ratio"]
             later = expected != campaign.get("last_increase_bar")

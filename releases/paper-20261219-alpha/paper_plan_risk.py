@@ -4,8 +4,25 @@ from paper_market_plan import SETTINGS
 from paper_risk_budget import budget_target
 
 
-MIN_OPENING_CONTRACTS = 2
-OPENING_SIZE_BLOCKED = "Risk checks approved fewer than two contracts for a new position"
+MIN_OPENING_CONTRACTS = 2  # default when market_plan_settings omits min_opening_contracts
+
+
+def opening_size_blocked(minimum):
+    return f"Risk checks approved fewer than {minimum} contract{'s' if minimum != 1 else ''} for a new position"
+
+
+OPENING_SIZE_BLOCKED = opening_size_blocked(MIN_OPENING_CONTRACTS)
+
+
+def risk_sized_contracts(p, price, atr, atr_multiplier, contract_size, costs):
+    """Contracts whose stop loss plus round-trip costs fits risk_per_position_usd."""
+    risk = float(p.get("risk_per_position_usd") or 0)
+    if risk <= 0:
+        return min(p["max_contracts"], p["initial_contracts"])
+    distance = atr * atr_multiplier
+    round_trip = 2 * ((price + distance) * contract_size * (costs["fee_bps"] + costs["slippage_bps"]) / 10000 + costs["fee_per_contract"])
+    unit = distance * contract_size + round_trip
+    return max(0, min(p["max_contracts"], math.floor(risk / unit)))
 
 
 def allocate(e, cb, state, plan, current, price, atr, funding, costs):
@@ -24,8 +41,12 @@ def allocate(e, cb, state, plan, current, price, atr, funding, costs):
     report["maximum_leverage"]=e.MAX_EFFECTIVE_LEVERAGE
     report["minimum_equity_usd"]=e.MIN_FUTURES_EQUITY_BUFFER_USD
     scenario=(plan.get("scenarios") or {}).get(side,{})
-    initial_contracts=min(p["max_contracts"], p["initial_contracts"])
-    if intent=="ENTER": report["requested_target"]=direction*initial_contracts
+    if intent=="ENTER":
+        initial_contracts=min(p["max_contracts"], p["initial_contracts"])
+        if p.get("risk_per_position_usd") and all(math.isfinite(float(x)) and float(x)>0 for x in (price,atr)):
+            initial_contracts=risk_sized_contracts(p,float(price),float(atr),e.ATR_MULTIPLIER,e.CONTRACT_SIZE_BTC,costs)
+            report["risk_per_position_usd"]=p["risk_per_position_usd"]
+        report["requested_target"]=direction*initial_contracts
     elif intent=="ADD":
         next_rung=next((size for size in ladder if abs(current)<size<=p["max_contracts"]),abs(current))
         report["requested_target"]=direction*next_rung
@@ -50,6 +71,9 @@ def allocate(e, cb, state, plan, current, price, atr, funding, costs):
         return reject("Invalid mark or ATR")
     if intent=="ENTER" and current:
         return reject("Entry requires flat; reversals must exit first")
+    min_opening=max(1,int(p.get("min_opening_contracts",MIN_OPENING_CONTRACTS)))
+    if intent=="ENTER" and abs(report["requested_target"]) < min_opening:
+        return reject(opening_size_blocked(min_opening))
     if intent=="ADD":
         if current*direction<=0 or abs(current)>=p["max_contracts"] or campaign.get("adds",0)>=p["max_adds"]:
             return reject("Campaign size or add limit reached")
@@ -103,7 +127,7 @@ def allocate(e, cb, state, plan, current, price, atr, funding, costs):
         contract_size=e.CONTRACT_SIZE_BTC,atr_multiplier=e.ATR_MULTIPLIER,fee_bps=costs["fee_bps"],
         fee_per_contract=costs["fee_per_contract"],slippage_bps=costs["slippage_bps"])
     report["stop_budget"]=budget
-    if intent=="ENTER" and 0 < abs(target) < MIN_OPENING_CONTRACTS:
-        return reject(OPENING_SIZE_BLOCKED)
+    if intent=="ENTER" and 0 < abs(target) < min_opening:
+        return reject(opening_size_blocked(min_opening))
     report.update(allowed=target!=current,approved_target=target,reason=budget["reason"])
     return report

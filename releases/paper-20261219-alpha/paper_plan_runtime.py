@@ -6,7 +6,7 @@ from pathlib import Path
 from paper_market_plan import SETTINGS, evaluate
 from paper_plan_risk import allocate
 
-RELEASE="paper-20261126-ladder"
+RELEASE="paper-20261219-alpha"
 
 
 def reconcile(state, account, at):

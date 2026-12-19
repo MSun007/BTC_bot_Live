@@ -25,6 +25,6 @@ def profile(base, name="2k"):
         for key in CONTRACT_FIELDS + DOLLAR_FIELDS:
             cfg[key] *= multiplier
         cfg["POSITION_SIZE_LADDER"] = [n * multiplier for n in cfg["POSITION_SIZE_LADDER"]]
-        cfg["CONFIG_VERSION"] = "v48_paper_10k_x5"
+        cfg["CONFIG_VERSION"] = base["CONFIG_VERSION"] + "_paper_10k_x5"
         cfg["CONFIG_NOTE"] = "New $10,000 paper run: 5x quantities and dollar limits; unchanged percentage risk and signal rules."
     return cfg, 2000.0 * multiplier

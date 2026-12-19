@@ -11,6 +11,21 @@ from paper_plan_risk import allocate
 from paper_account import PaperStore,PaperAccount,PaperClient
 
 
+# The v1 mechanics tests below pin the Nov 26 ladder settings so their
+# synthetic 25-bar fixtures keep exercising warnings, exits and 4-contract
+# sizing. AlphaSettingsTests covers the shipped v2 alpha settings.
+LEGACY_V1 = dict(version="symmetric_trend_plan_v1", breakout_hours=24, plan_warning_exits=True,
+                 risk_per_position_usd=0, min_opening_contracts=2)
+
+
+class LegacySettings:
+    def setUp(self):
+        patcher = patch.dict(SETTINGS, LEGACY_V1)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        super().setUp()
+
+
 def bars(direction=1):
     result=[]
     for i in range(25):
@@ -25,7 +40,7 @@ def decision(direction=1,signed=0,campaign=None):
                          signed,campaign or {},atr=100,volume_ratio=1.2,entries_allowed=True),setup_at="2026-11-21T00:00:00+00:00")
 
 
-class PlanTests(unittest.TestCase):
+class PlanTests(LegacySettings, unittest.TestCase):
     def test_neutral_breakout_trial(self):
         trial = dict(SETTINGS, allow_neutral_breakout_entry=True)
         for direction, side, opposing in ((1, "LONG", "BEARISH"), (-1, "SHORT", "BULLISH")):
@@ -79,8 +94,9 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(p["intent"],"HOLD")
 
 
-class RiskTests(unittest.TestCase):
+class RiskTests(LegacySettings, unittest.TestCase):
     def setUp(self):
+        super().setUp()
         self.e=SimpleNamespace(DAILY_NET_LOSS_LIMIT_USD=125,MAX_EFFECTIVE_LEVERAGE=3,
           MIN_FUTURES_EQUITY_BUFFER_USD=2500,CONTRACT_SIZE_BTC=.01,ATR_MULTIPLIER=1.5,
           iso_utc=lambda:"now",_CYCLE_CONTEXT={},get_live_net_position=lambda cb:{},
@@ -140,7 +156,7 @@ class RiskTests(unittest.TestCase):
             self.assertFalse(self.allocation(p,current=20*d,price=price)["allowed"])
 
 
-class ActivePipelineTests(unittest.TestCase):
+class ActivePipelineTests(LegacySettings, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root=pathlib.Path(__file__).parent

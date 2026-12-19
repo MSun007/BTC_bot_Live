@@ -46,7 +46,7 @@ def install_engine(e, resources=None):
     """This distribution is always paper, even if DRY_RUN is false in config."""
     base_config = json.loads((ROOT / "strategy_config.json").read_text())
     if canonical_digest(base_config) != e.EXPECTED_CONFIG_SHA256:
-        raise RuntimeError("Archived strategy config does not match v48 integrity hash")
+        raise RuntimeError("Archived strategy config does not match the release integrity hash")
     run_config, starting_equity = profile(base_config, os.getenv("PAPER_PROFILE", "2k"))
     settings = json.loads((ROOT / "paper_settings.json").read_text())
     e.EXPECTED_CONFIG_SHA256 = canonical_digest(run_config)
@@ -236,10 +236,12 @@ def install_engine(e, resources=None):
                 atr_multiplier=e.ATR_MULTIPLIER, fee_bps=settings["fee_bps"],
                 fee_per_contract=settings["fee_per_contract"], slippage_bps=settings["slippage_bps"])
             if signed == 0 and reason.startswith("MARKET_PLAN_ENTER_"):
-                from paper_plan_risk import MIN_OPENING_CONTRACTS, OPENING_SIZE_BLOCKED
-                if 0 < abs(target) < MIN_OPENING_CONTRACTS:
+                from paper_plan_risk import MIN_OPENING_CONTRACTS, opening_size_blocked
+                from paper_market_plan import SETTINGS as plan_settings
+                minimum = max(1, int(plan_settings.get("min_opening_contracts", MIN_OPENING_CONTRACTS)))
+                if 0 < abs(target) < minimum:
                     target = 0
-                    budget.update(allowed=False, reason=OPENING_SIZE_BLOCKED, final_target=0,
+                    budget.update(allowed=False, reason=opening_size_blocked(minimum), final_target=0,
                                   estimated_total_risk_usd=0.0)
             active_state["last_entry_risk_budget"] = budget
             stored_sizing = active_state.get("last_core_sizing_decision")

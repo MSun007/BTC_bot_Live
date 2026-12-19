@@ -311,11 +311,14 @@ def next_position_size_ladder_target(current_abs: int, desired_abs: int,
 POSITION_LEGS_ENABLED = os.getenv("POSITION_LEGS_ENABLED", "true").lower() in ("1", "true", "yes")
 LEG_TSL_ACTIVATION_R = float(os.getenv("LEG_TSL_ACTIVATION_R", "1.25"))
 LEG_TP1_R_MULTIPLE = float(os.getenv("LEG_TP1_R_MULTIPLE", "1.0"))
+# 2026-12 alpha: when >0, each leg trails its extreme by this many locked entry ATRs
+# instead of TSL_TRAIL_PCT. Backtests showed the 0.5% trail cut winners within hours.
+LEG_TSL_TRAIL_ATR = float(os.getenv("LEG_TSL_TRAIL_ATR", "0"))
 INITIAL_ENTRY_MAX_CONTRACTS = int(os.getenv("INITIAL_ENTRY_MAX_CONTRACTS", "4"))
 ADD_MAX_CONTRACTS = int(os.getenv("ADD_MAX_CONTRACTS", "2"))
-EXPECTED_CONFIG_VERSION = "v48_score3_probe"
+EXPECTED_CONFIG_VERSION = "v49_alpha_20261219"
 # Filled from the canonical strategy_config.json after release construction.
-EXPECTED_CONFIG_SHA256 = "74c1b7e69433649d320574172533cafdb474d73ab74b0195bfeca0fa2d77e026"
+EXPECTED_CONFIG_SHA256 = "b25f7b72c37791c7c43d425a2aef89783bf62d08b9a333c8a7962a3de49013f6"
 DAILY_NET_LOSS_LIMIT_USD = float(os.getenv("DAILY_NET_LOSS_LIMIT_USD", "25"))
 COUNTERTREND_ENTRIES_ENABLED = os.getenv("COUNTERTREND_ENTRIES_ENABLED", "false").lower() in ("1", "true", "yes")
 NEUTRAL_REGIME_MAX_CONTRACTS = int(os.getenv("NEUTRAL_REGIME_MAX_CONTRACTS", str(CONTRACTS_PER_TRADE_PROBE)))
@@ -499,6 +502,7 @@ DEFAULT_STRATEGY_CONFIG = {
     "POSITION_LEGS_ENABLED": POSITION_LEGS_ENABLED,
     "LEG_TSL_ACTIVATION_R": LEG_TSL_ACTIVATION_R,
     "LEG_TP1_R_MULTIPLE": LEG_TP1_R_MULTIPLE,
+    "LEG_TSL_TRAIL_ATR": LEG_TSL_TRAIL_ATR,
     "INITIAL_ENTRY_MAX_CONTRACTS": INITIAL_ENTRY_MAX_CONTRACTS,
     "ADD_MAX_CONTRACTS": ADD_MAX_CONTRACTS,
     "DAILY_NET_LOSS_LIMIT_USD": DAILY_NET_LOSS_LIMIT_USD,
@@ -990,7 +994,7 @@ def load_strategy_config(gcs: GCS) -> Dict[str, Any]:
         "PROBE_PCT", "PARTIAL_PCT", "STRONG_PCT",
         "REVERSAL_NEAR_BB_PCT", "REVERSAL_RSI_SOFT_LONG_MAX", "REVERSAL_RSI_SOFT_SHORT_MIN",
         "MIN_FUTURES_EQUITY_BUFFER_USD", "ADAPTIVE_ENTRY_GRACE_MINUTES", "ADAPTIVE_MIN_ADVERSE_ATR", "DAILY_NET_LOSS_LIMIT_USD",
-        "ADD_MIN_FAVORABLE_PCT", "PULLBACK_MAX_ADVERSE_ATR", "LEG_TSL_ACTIVATION_R", "LEG_TP1_R_MULTIPLE",
+        "ADD_MIN_FAVORABLE_PCT", "PULLBACK_MAX_ADVERSE_ATR", "LEG_TSL_ACTIVATION_R", "LEG_TP1_R_MULTIPLE", "LEG_TSL_TRAIL_ATR",
         "MAX_EFFECTIVE_LEVERAGE", "RSI_LONG_MAX", "RSI_SHORT_MIN",
         "STOCH_LONG_MAX", "STOCH_SHORT_MIN", "VOL_SPIKE_MIN", "SPOT_MIN_ORDER_USD",
     ]
@@ -1056,7 +1060,7 @@ def apply_strategy_config(cfg: Dict[str, Any]) -> None:
     This keeps the current file structure stable while making parameters live
     configurable. Product IDs and exchange plumbing remain code/env controlled.
     """
-    global CONTRACT_SIZE_BTC, MAX_CONVICTION_CONTRACTS, PROBE_PCT, PARTIAL_PCT, STRONG_PCT, CONTRACTS_PER_TRADE, CONTRACTS_PER_TRADE_FULL, CONTRACTS_PER_TRADE_PARTIAL, CONTRACTS_PER_TRADE_PROBE, SCORE4_MACRO_OVERRIDE_ENABLED, PROGRESSIVE_ADD_ONS_ENABLED, MACRO_BLOCKED_PROBE_CONTRACTS, MIN_CONFIDENCE_IMPROVEMENT_FOR_ADD, MAX_POSITION_ADDS, ENTRY_MIN_SCORE, SCORE3_PROBE_ENABLED, SCORE3_PROBE_CONTRACTS, ADD_MIN_SCORE, ADD_REQUIRE_PROFITABLE, ADD_MIN_FAVORABLE_PCT, POSITION_SIZE_LADDER, PULLBACK_FIRST_ADD_ENABLED, PULLBACK_MAX_TARGET_CONTRACTS, PULLBACK_MAX_ADVERSE_ATR, POSITION_LEGS_ENABLED, LEG_TSL_ACTIVATION_R, LEG_TP1_R_MULTIPLE, INITIAL_ENTRY_MAX_CONTRACTS, ADD_MAX_CONTRACTS, SIGNAL_LOCK_ENABLED, SIGNAL_VALIDITY_MINUTES, SIGNAL_CANCEL_SCORE, SIGNAL_HYSTERESIS_ARM_SCORE, SIGNAL_COMMIT_ON_CLOSED_CANDLE, FREEZE_CONFIDENCE_ON_ARM, SIGNAL_ARM_SCORE, SIGNAL_COMMIT_SCORE, CORE_SCORE4_IMMEDIATE_ENTRY, REVERSAL_PROBE_ENABLED, REVERSAL_PROBE_CONTRACTS, REVERSAL_NEAR_BB_PCT, REVERSAL_RSI_SOFT_LONG_MAX, REVERSAL_RSI_SOFT_SHORT_MIN
+    global CONTRACT_SIZE_BTC, MAX_CONVICTION_CONTRACTS, PROBE_PCT, PARTIAL_PCT, STRONG_PCT, CONTRACTS_PER_TRADE, CONTRACTS_PER_TRADE_FULL, CONTRACTS_PER_TRADE_PARTIAL, CONTRACTS_PER_TRADE_PROBE, SCORE4_MACRO_OVERRIDE_ENABLED, PROGRESSIVE_ADD_ONS_ENABLED, MACRO_BLOCKED_PROBE_CONTRACTS, MIN_CONFIDENCE_IMPROVEMENT_FOR_ADD, MAX_POSITION_ADDS, ENTRY_MIN_SCORE, SCORE3_PROBE_ENABLED, SCORE3_PROBE_CONTRACTS, ADD_MIN_SCORE, ADD_REQUIRE_PROFITABLE, ADD_MIN_FAVORABLE_PCT, POSITION_SIZE_LADDER, PULLBACK_FIRST_ADD_ENABLED, PULLBACK_MAX_TARGET_CONTRACTS, PULLBACK_MAX_ADVERSE_ATR, POSITION_LEGS_ENABLED, LEG_TSL_ACTIVATION_R, LEG_TP1_R_MULTIPLE, LEG_TSL_TRAIL_ATR, INITIAL_ENTRY_MAX_CONTRACTS, ADD_MAX_CONTRACTS, SIGNAL_LOCK_ENABLED, SIGNAL_VALIDITY_MINUTES, SIGNAL_CANCEL_SCORE, SIGNAL_HYSTERESIS_ARM_SCORE, SIGNAL_COMMIT_ON_CLOSED_CANDLE, FREEZE_CONFIDENCE_ON_ARM, SIGNAL_ARM_SCORE, SIGNAL_COMMIT_SCORE, CORE_SCORE4_IMMEDIATE_ENTRY, REVERSAL_PROBE_ENABLED, REVERSAL_PROBE_CONTRACTS, REVERSAL_NEAR_BB_PCT, REVERSAL_RSI_SOFT_LONG_MAX, REVERSAL_RSI_SOFT_SHORT_MIN
     global ATR_PERIOD, ATR_MULTIPLIER, TSL_ACTIVATION_PCT, TSL_TRAIL_PCT, TP1_PCT, TP1_FRACTION, TP1_DYNAMIC_BY_LADDER, TP1_PROBE_TRIGGER_PCT, TP1_PARTIAL_TRIGGER_PCT, TP1_STRONG_TRIGGER_PCT, TP1_FULL_TRIGGER_PCT, TP1_USE_R_MULTIPLE, TP1_R_MULTIPLE, PHANTOM_EXTENSION_PCT
     global ADAPTIVE_DEFENSE_ENABLED, ADAPTIVE_REDUCE_SCORE, ADAPTIVE_EXIT_SCORE, ADAPTIVE_CONFIRM_CYCLES, ADAPTIVE_ENTRY_GRACE_MINUTES, ADAPTIVE_MIN_ADVERSE_ATR, ADAPTIVE_REENTRY_COOLDOWN_MINUTES, ADAPTIVE_FRESH_SETUP_REQUIRED, ADAPTIVE_REENTRY_PROBE_ONLY, ADAPTIVE_REENTRY_REQUIRE_STRUCTURE_OR_MID_BAND, SWING_PIVOT_ENABLED, SWING_PIVOT_LEFT_BARS, SWING_PIVOT_RIGHT_BARS, STOP_BLOWN_SHADOW_MODE
     global FUNDING_LONG_MAX, FUNDING_SHORT_MIN, FUNDING_SIZE_REDUCE_AT, DAILY_STOP_LIMIT, LOSS_STREAK_LIMIT, STREAK_PAUSE_HOURS, STREAK_PAUSE_MINUTES, DAILY_NET_LOSS_LIMIT_USD
@@ -1099,6 +1103,7 @@ def apply_strategy_config(cfg: Dict[str, Any]) -> None:
     POSITION_LEGS_ENABLED = _bool_from_any(cfg.get("POSITION_LEGS_ENABLED"), POSITION_LEGS_ENABLED)
     LEG_TSL_ACTIVATION_R = max(0.25, safe_float(cfg.get("LEG_TSL_ACTIVATION_R"), LEG_TSL_ACTIVATION_R))
     LEG_TP1_R_MULTIPLE = max(0.5, safe_float(cfg.get("LEG_TP1_R_MULTIPLE"), LEG_TP1_R_MULTIPLE))
+    LEG_TSL_TRAIL_ATR = max(0.0, safe_float(cfg.get("LEG_TSL_TRAIL_ATR"), LEG_TSL_TRAIL_ATR))
     INITIAL_ENTRY_MAX_CONTRACTS = max(1, safe_int(cfg.get("INITIAL_ENTRY_MAX_CONTRACTS"), INITIAL_ENTRY_MAX_CONTRACTS))
     ADD_MAX_CONTRACTS = max(1, safe_int(cfg.get("ADD_MAX_CONTRACTS"), ADD_MAX_CONTRACTS))
     DAILY_NET_LOSS_LIMIT_USD = max(0.0, safe_float(cfg.get("DAILY_NET_LOSS_LIMIT_USD"), DAILY_NET_LOSS_LIMIT_USD))
@@ -1472,8 +1477,9 @@ def get_candles(cb: Any, product_id: str, granularity: str = CANDLE_GRANULARITY,
     most recent candle bucket has rolled. Saves ~50x API calls when running on
     ONE_HOUR granularity with a 60s loop.
     """
-    # Coinbase rejects requests above ~350 candles. Keep the request safely below that.
-    limit = max(50, min(int(limit or CANDLE_LIMIT), 300))
+    # Coinbase rejects requests above ~350 candles, so longer histories are
+    # fetched in pages of at most 300. The macro regime needs MACRO_SLOW_SMA bars.
+    limit = max(50, int(limit or CANDLE_LIMIT), MACRO_SLOW_SMA + 30)
     granularity_seconds = {
         "ONE_MINUTE": 60,
         "FIVE_MINUTE": 300,
@@ -1496,14 +1502,19 @@ def get_candles(cb: Any, product_id: str, granularity: str = CANDLE_GRANULARITY,
     end = current_bucket - 1
     start = current_bucket - (limit * granularity_seconds)
     try:
-        res = coinbase_read(
-            f"get_candles:{product_id}",
-            lambda: cb.get_candles(
-                product_id=product_id, start=str(start), end=str(end), granularity=granularity
-            ),
-        )
-        data = obj_to_dict(res)
-        raw = data.get("candles", data if isinstance(data, list) else [])
+        raw = []
+        page_end = end
+        while page_end > start:
+            page_start = max(start, page_end + 1 - 300 * granularity_seconds)
+            res = coinbase_read(
+                f"get_candles:{product_id}",
+                lambda s=page_start, t=page_end: cb.get_candles(
+                    product_id=product_id, start=str(s), end=str(t), granularity=granularity
+                ),
+            )
+            data = obj_to_dict(res)
+            raw.extend(data.get("candles", data if isinstance(data, list) else []))
+            page_end = page_start - 1
     except Exception as e:
         log.warning("get_candles failed: %s", e)
         # Fall back to whatever is in cache if any, otherwise empty.
@@ -3552,6 +3563,14 @@ def ensure_position_legs(state: Dict[str, Any], live_pos: Dict[str, Any], sig: S
     return book
 
 
+def _leg_trail_stop(leg: Dict[str, Any], extreme: float, direction: int) -> float:
+    """Trail a leg's best price by locked-ATR multiples, or by TSL_TRAIL_PCT."""
+    atr = safe_float(leg.get("atr_at_entry"), 0.0)
+    if LEG_TSL_TRAIL_ATR > 0 and atr > 0:
+        return extreme - direction * LEG_TSL_TRAIL_ATR * atr
+    return extreme * (1 - direction * TSL_TRAIL_PCT)
+
+
 def update_position_leg_controls(state: Dict[str, Any], live_pos: Dict[str, Any], sig: SignalSnapshot) -> Dict[str, Any]:
     book = ensure_position_legs(state, live_pos, sig)
     price = safe_float(sig.price, 0.0) or safe_float(live_pos.get("current_price"), 0.0)
@@ -3573,7 +3592,7 @@ def update_position_leg_controls(state: Dict[str, Any], live_pos: Dict[str, Any]
             if not leg.get("tsl_active") and price >= safe_float(leg.get("tsl_activation"), float("inf")):
                 leg["tsl_active"] = True
             if leg.get("tsl_active"):
-                leg["tsl_stop"] = safe_float(leg.get("highest_price"), price) * (1 - TSL_TRAIL_PCT)
+                leg["tsl_stop"] = _leg_trail_stop(leg, safe_float(leg.get("highest_price"), price), 1)
             leg["unrealized_pnl_usd"] = (price - entry) * CONTRACT_SIZE_BTC * safe_int(leg.get("remaining_contracts"), 0)
         else:
             prior_low = safe_float(leg.get("lowest_price"), entry) or entry
@@ -3581,7 +3600,7 @@ def update_position_leg_controls(state: Dict[str, Any], live_pos: Dict[str, Any]
             if not leg.get("tsl_active") and price <= safe_float(leg.get("tsl_activation"), -float("inf")):
                 leg["tsl_active"] = True
             if leg.get("tsl_active"):
-                leg["tsl_stop"] = safe_float(leg.get("lowest_price"), price) * (1 + TSL_TRAIL_PCT)
+                leg["tsl_stop"] = _leg_trail_stop(leg, safe_float(leg.get("lowest_price"), price), -1)
             leg["unrealized_pnl_usd"] = (entry - price) * CONTRACT_SIZE_BTC * safe_int(leg.get("remaining_contracts"), 0)
         leg["updated_at"] = iso_utc()
     return book

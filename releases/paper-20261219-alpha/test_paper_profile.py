@@ -22,7 +22,7 @@ class ProfileTests(unittest.TestCase):
             from paper_profile import canonical_digest
             base = json.loads(path.with_name("strategy_config.json").read_text())
             cfg, _ = profile(base, "10k")
-            self.assertEqual(engine.EXPECTED_CONFIG_VERSION, "v48_paper_10k_x5")
+            self.assertEqual(engine.EXPECTED_CONFIG_VERSION, "v49_alpha_20261219_paper_10k_x5")
             self.assertEqual(engine.EXPECTED_CONFIG_SHA256, canonical_digest(cfg))
         finally:
             sys.modules.pop(spec.name, None)
