@@ -107,9 +107,12 @@ change("projects", "add-iam-policy-binding", PROJECT, "--member", member, "--rol
        "--condition", "None")
 change("compute", "instances", "add-iam-policy-binding", VM, "--zone", VM_ZONE, "--member", member,
        "--role", "roles/compute.osAdminLogin")
-# The IAP role is granted on the IAP tunnel resource for this VM, not on the VM itself.
-change("iap", "tcp", "iam", "add-iam-policy-binding", "--resource-type=compute", "--zone", VM_ZONE,
-       "--instance", VM, "--member", member, "--role", "roles/iap.tunnelResourceAccessor")
+# gcloud cannot grant the IAP tunnel role per VM, so grant it on the project for
+# port 22 only. That alone opens no VM: logging in still needs osAdminLogin,
+# which the deployer has on larry-paper only.
+change("projects", "add-iam-policy-binding", PROJECT, "--member", member,
+       "--role", "roles/iap.tunnelResourceAccessor",
+       "--condition", "expression=destination.port == 22,title=iap-ssh-only")
 if vm_sa:
     change("iam", "service-accounts", "add-iam-policy-binding", vm_sa, "--member", member,
            "--role", "roles/iam.serviceAccountUser")
