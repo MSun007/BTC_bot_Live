@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY perp_dashboard_app.py paper_dashboard.py paper_account.py paper_runtime.py paper_watchdog.py paper_health.py paper_profile.py ./
+COPY perp_dashboard_app.py paper_dashboard.py paper_account.py paper_runtime.py paper_watchdog.py paper_health.py paper_profile.py dashboard_performance.py dashboard_clarity.py dashboard_expectations.json ./
 
 # Cloud Run injects $PORT (default 8080). A SINGLE gunicorn worker is intentional:
 # the dashboard keeps per-process in-memory state (login rate-limiter, data cache),

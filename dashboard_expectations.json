@@ -1,0 +1,17 @@
+{
+  "symmetric_trend_plan_v2_alpha": {
+    "source": "Backtest of the alpha settings on Coinbase BTC-USD, Jan 2024 to Dec 19 2026 (out of sample; tuned on 2021-2023). Simulated paper fees and slippage, no funding.",
+    "period": "2024-01-01 to 2026-12-19",
+    "trades": 113,
+    "trades_per_month": 3.17,
+    "win_rate_pct": 43.4,
+    "expectancy_r": 0.18,
+    "avg_win_r": 1.34,
+    "avg_loss_r": -0.72,
+    "profit_factor": 1.43,
+    "median_hold_hours": 40.3,
+    "median_hold_win_hours": 41.0,
+    "median_hold_loss_hours": 40.1,
+    "risk_per_trade_usd": 50.0
+  }
+}
