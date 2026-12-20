@@ -69,10 +69,20 @@ jobs:
             [[ -f "deploy/$RELEASE_DIR/Dockerfile" ]] || { echo "dashboard release needs a Dockerfile"; exit 1; }
           fi
 
+      - name: Read deploy settings
+        id: gcp
+        env:
+          WIF: ${{ vars.GCP_WIF_PROVIDER }}
+          SA: ${{ vars.GCP_DEPLOY_SA }}
+        run: |
+          # Strip stray spaces or line breaks left by pasting into the GitHub UI.
+          echo "wif=$(printf '%s' "$WIF" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          echo "sa=$(printf '%s' "$SA" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+
       - uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          workload_identity_provider: ${{ steps.gcp.outputs.wif }}
+          service_account: ${{ steps.gcp.outputs.sa }}
       - uses: google-github-actions/setup-gcloud@v2
 
       - name: Deploy paper engine to the VM
