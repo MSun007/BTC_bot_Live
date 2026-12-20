@@ -57,6 +57,13 @@ jobs:
           REVISION: ${{ inputs.revision }}
         run: |
           set -euo pipefail
+          # Phone keyboards add capitals and spaces; normalise before checking.
+          norm() { printf '%s' "$1" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'; }
+          RELEASE_DIR=$(norm "$RELEASE_DIR"); REVISION=$(norm "$REVISION")
+          # Accept the revision typed into either box.
+          if [[ "$TARGET" == promote-dashboard && -z "$REVISION" ]]; then REVISION="$RELEASE_DIR"; fi
+          echo "RELEASE_DIR=$RELEASE_DIR" >> "$GITHUB_ENV"
+          echo "REVISION=$REVISION" >> "$GITHUB_ENV"
           if [[ "$TARGET" == promote-dashboard ]]; then
             [[ "$REVISION" =~ ^perp-bot-dashboard-[a-z0-9-]+$ ]] || { echo "bad revision"; exit 1; }
           else
@@ -88,7 +95,6 @@ jobs:
       - name: Deploy paper engine to the VM
         if: inputs.target == 'paper'
         env:
-          RELEASE_DIR: ${{ inputs.release_dir }}
           ALLOW_OPEN: ${{ inputs.allow_open }}
         run: |
           set -euo pipefail
@@ -105,8 +111,6 @@ jobs:
 
       - name: Build dashboard image on the serving image, deploy with no traffic
         if: inputs.target == 'dashboard'
-        env:
-          RELEASE_DIR: ${{ inputs.release_dir }}
         run: |
           set -euo pipefail
           SERVING=$(gcloud run services describe "$RUN_SERVICE" --region "$RUN_REGION" --project "$PROJECT" \
@@ -126,8 +130,6 @@ jobs:
 
       - name: Send 100% of dashboard traffic to a revision
         if: inputs.target == 'promote-dashboard'
-        env:
-          REVISION: ${{ inputs.revision }}
         run: |
           set -euo pipefail
           gcloud run services update-traffic "$RUN_SERVICE" --region "$RUN_REGION" --project "$PROJECT" \
