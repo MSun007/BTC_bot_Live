@@ -6,10 +6,51 @@ from pathlib import Path
 SETTINGS = json.loads(Path(__file__).with_name("market_plan_settings.json").read_text())
 
 
+# Coinbase's BTC perp skips the hourly candle during its weekly Friday
+# maintenance break (22:00 UTC in winter). Without this, one missing bar made
+# the 73-bar window invalid for three days every week.
+MAX_FILLED_GAP_HOURS = 2
+
+
+def fill_short_gaps(candles, expected, n, max_gap=MAX_FILLED_GAP_HOURS):
+    """The last n hourly bars ending at expected, with short gaps filled.
+
+    A missing hour becomes a flat candle at the previous close with zero
+    volume, so it can never create a breakout, trend or momentum signal by
+    itself. The newest bar must be real, the oldest bar must be real, and a
+    gap longer than max_gap hours is left alone (the window stays invalid).
+    """
+    if not expected or not candles:
+        return list(candles[-n:])
+    by_start = {}
+    for c in candles:
+        try:
+            by_start[int(float(c["start"]))] = c
+        except (KeyError, TypeError, ValueError):
+            return list(candles[-n:])
+    first = int(expected) - (n - 1) * 3600
+    if int(expected) not in by_start or first not in by_start:
+        return list(candles[-n:])
+    rows, gap = [], 0
+    for i in range(n):
+        start = first + i * 3600
+        bar = by_start.get(start)
+        if bar is None:
+            gap += 1
+            if gap > max_gap:
+                return list(candles[-n:])
+            prev = float(rows[-1]["close"])
+            bar = dict(start=start, open=prev, high=prev, low=prev, close=prev, volume=0.0, filled=True)
+        else:
+            gap = 0
+        rows.append(bar)
+    return rows
+
+
 def evaluate(candles, macro, expected, signed, campaign, *, atr, volume_ratio, entries_allowed, settings=None):
     p = settings or SETTINGS
     n = max(p["breakout_hours"], p["trend_hours"], p["momentum_hours"]) + 1
-    rows = candles[-n:]
+    rows = fill_short_gaps(candles, expected, n)
     result = dict(version=p["version"], bar_start=expected, regime=macro,
                   intent="WAIT", side=None, phase="WAITING", actual_signed=signed,
                   valid=False, reason="Completed hourly data unavailable", scenarios={})
