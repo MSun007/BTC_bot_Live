@@ -161,5 +161,35 @@ class AlphaEngineTests(unittest.TestCase):
         self.assertTrue(all(b - a == 3600 for a, b in zip(starts, starts[1:])))
 
 
+
+
+
+class WeeklyMaintenanceGapTests(unittest.TestCase):
+    def test_one_missing_hour_keeps_plan_valid(self):
+        rows = trend_bars(-1)
+        gapped = rows[:40] + rows[41:]
+        result = plan(gapped, "BEARISH")
+        self.assertTrue(result["valid"], result["reason"])
+        self.assertEqual(result["intent"], plan(rows, "BEARISH")["intent"])
+
+    def test_filled_bar_is_flat_and_cannot_trigger(self):
+        from paper_market_plan import fill_short_gaps
+        rows = trend_bars(1)
+        gapped = rows[:-2] + rows[-1:]
+        filled = fill_short_gaps(gapped, rows[-1]["start"], 73)
+        bar = filled[-2]
+        self.assertTrue(bar["filled"])
+        self.assertEqual(bar["volume"], 0.0)
+        self.assertEqual({bar["open"], bar["high"], bar["low"], bar["close"]}, {rows[-3]["close"]})
+
+    def test_long_gap_or_missing_newest_bar_stays_invalid(self):
+        rows = trend_bars(1)
+        self.assertFalse(plan(rows[:30] + rows[33:], "BULLISH")["valid"])
+        stale = rows[:-1]
+        self.assertFalse(evaluate(stale, "BULLISH", rows[-1]["start"], 0, {}, atr=300,
+                                  volume_ratio=1.2, entries_allowed=True)["valid"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
