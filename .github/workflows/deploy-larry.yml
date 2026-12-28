@@ -98,16 +98,21 @@ jobs:
           ALLOW_OPEN: ${{ inputs.allow_open }}
         run: |
           set -euo pipefail
-          PKG="/tmp/$RELEASE_DIR.tar.gz"
+          # Each run gets its own folder on the VM: files left in /tmp by an
+          # earlier deploy (possibly by another login) can't be overwritten.
+          STAGE="larry-deploy-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "/tmp/$STAGE"
+          PKG="/tmp/$STAGE/$RELEASE_DIR.tar.gz"
           python3 "deploy/$RELEASE_DIR/build_package.py" "$PKG" | tee build.out
           SHA=$(awk 'END{print $1}' build.out)
           [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "could not read package sha256"; exit 1; }
+          cp "deploy/$RELEASE_DIR/deploy.py" "/tmp/$STAGE/deploy.py"
           SSH="--zone $VM_ZONE --project $PROJECT --tunnel-through-iap --quiet"
-          gcloud compute scp $SSH "$PKG" "deploy/$RELEASE_DIR/deploy.py" "$VM:/tmp/"
+          gcloud compute scp $SSH --recurse "/tmp/$STAGE" "$VM:/tmp/"
           EXTRA=""; [[ "$ALLOW_OPEN" == true ]] && EXTRA="--allow-open"
           gcloud compute ssh "$VM" $SSH -- \
-            sudo /opt/larry-paper/venv/bin/python /tmp/deploy.py \
-            --package "/tmp/$RELEASE_DIR.tar.gz" --sha256 "$SHA" $EXTRA
+            sudo /opt/larry-paper/venv/bin/python "/tmp/$STAGE/deploy.py" \
+            --package "/tmp/$STAGE/$RELEASE_DIR.tar.gz" --sha256 "$SHA" $EXTRA
 
       - name: Build dashboard image on the serving image, deploy with no traffic
         if: inputs.target == 'dashboard'
