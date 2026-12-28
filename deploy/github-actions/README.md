@@ -51,3 +51,15 @@ gcloud iam service-accounts delete larry-deployer@btc-bot-v1-live.iam.gserviceac
 gcloud compute firewall-rules delete allow-iap-ssh-larry-paper --project btc-bot-v1-live
 ```
 Then delete the `larry-deploy` environment in GitHub.
+
+## Read-only monitor (`Larry monitor` workflow)
+
+`.github/workflows/larry-monitor.yml` runs `monitoring/larry_monitor.py`
+daily at about 6:35 PM New York time, again Mondays at about 7:50 AM, and on
+demand. It uses its own identity, `larry-monitor@`, which can only read objects
+in the paper bucket, through a separate Workload Identity pool,
+`github-monitor`, that trusts only that workflow file on main. A fired alert
+fails the run, so GitHub emails you. One-time setup:
+`python deploy/github-actions/setup_monitor_gcp.py --apply`. The undo steps are
+in that script's docstring. The repository is public, so the run logs and
+summaries (paper equity, trades, alerts) are public too.

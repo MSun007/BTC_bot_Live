@@ -1,0 +1,48 @@
+name: Larry monitor
+# Read-only performance and health check of the paper account. Runs on a
+# schedule from main and can be started by hand. Its Google identity
+# (larry-monitor, see deploy/github-actions/setup_monitor_gcp.py) can only
+# read objects in the paper bucket. A fired alert fails the run, so GitHub
+# emails the owner.
+on:
+  schedule:
+    - cron: '35 23 * * *'   # daily, about 6:35 PM New York (winter)
+    - cron: '50 12 * * 1'   # Mondays, about 7:50 AM New York, before the weekly report
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: larry-monitor
+  cancel-in-progress: false
+
+env:
+  WIF_PROVIDER: projects/463624155015/locations/global/workloadIdentityPools/github-monitor/providers/larry-monitor
+  MONITOR_SA: larry-monitor@btc-bot-v1-live.iam.gserviceaccount.com
+  SNAPSHOT: gs://larry-paper-10k-20260926-btc-bot-v1-live/paper_snapshot.json
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.MONITOR_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Report
+        run: |
+          set -uo pipefail
+          gcloud storage cp "$SNAPSHOT" "$RUNNER_TEMP/snap.json" --quiet
+          python -I monitoring/larry_monitor.py "$RUNNER_TEMP/snap.json" --summary "$GITHUB_STEP_SUMMARY"
+          code=$?
+          if [[ $code == 2 ]]; then echo "::error::Larry monitor alert (see report above)"; fi
+          exit $code
