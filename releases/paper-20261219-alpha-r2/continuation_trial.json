@@ -1,0 +1,44 @@
+{
+  "enabled": true,
+  "max_contracts": 1,
+  "policy_version": "failed_bounce_cost_protection_v1",
+  "entry_mode": "failed_bounce",
+  "retest_window_hours": 6,
+  "retest_tolerance_atr": 0.25,
+  "reward_filter_enabled": true,
+  "min_net_reward_r": 0.75,
+  "min_reward_cost_multiple": 3.0,
+  "profit_protection_enabled": true,
+  "profit_protection_trigger_r": 0.75,
+  "replay": {
+    "signals": 2,
+    "trades": 1,
+    "net_pnl_usd": -0.022624884000040694,
+    "max_drawdown_usd": 5.910962527000027,
+    "decision": "Bounded forward paper evaluation; profitability unproven",
+    "periods": [
+      {
+        "label": "Nov 1\u20137 engine",
+        "net_pnl_usd": -97.75521448699692,
+        "control_net_pnl_usd": -112.05145969899786,
+        "drawdown_usd": 325.9228821730012
+      },
+      {
+        "label": "Nov 8\u201315 engine",
+        "net_pnl_usd": 58.62482786199871,
+        "control_net_pnl_usd": 51.443755854999836,
+        "drawdown_usd": 58.0
+      },
+      {
+        "label": "Nov 15\u201321 engine",
+        "net_pnl_usd": -0.022624884000833845,
+        "control_net_pnl_usd": 0.0,
+        "drawdown_usd": 5.910962527001175
+      }
+    ],
+    "start": 1794729600,
+    "end": 1795258800,
+    "historical_periods_previously_reviewed": true
+  },
+  "continuation_min_net_reward_r": 0.25
+}
