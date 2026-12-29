@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Larry</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--a:#4fe3ff;--gold:#ffc861;--ink:#e4f8ff;--sub:#9cc3d4;--line:#17394a;--bg:#03090f}
+body{color-scheme:dark;margin:0;background:radial-gradient(900px 620px at 50% 250px,color-mix(in srgb,var(--a) 15%,transparent),transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+body[data-s=trade]{--a:#4df0a6}body[data-s=alert]{--a:#ff6b5e}
+.wrap{max-width:1120px;margin:auto;padding:14px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.02em}
+.tag{font-size:13px;color:var(--gold);border:1px solid #6b5527;border-radius:4px;padding:3px 9px}
+button{font:inherit;color:var(--ink);background:#082130;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 40px;align-items:center}
+.core{position:relative;width:min(100%,430px);aspect-ratio:1;margin:4px auto}
+.core svg{width:100%;height:100%;display:block;overflow:visible}
+.r{transform-origin:200px 200px;animation:s 40s linear infinite}.r.b{animation-duration:26s;animation-direction:reverse}.r.c{animation-duration:14s}
+@keyframes s{to{transform:rotate(360deg)}}
+.glow{transform-origin:200px 200px;animation:p 3.6s ease-in-out infinite}
+@keyframes p{50%{transform:scale(1.07);opacity:.7}}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.mid b{font-size:clamp(32px,9.6vw,44px);line-height:1.05;font-weight:600;text-shadow:0 0 22px var(--a)}
+.mid span{color:var(--a);font-weight:600;font-size:17px}.mid small{font-size:14px;color:var(--sub)}
+.say p{font-size:19px;line-height:1.45;margin:0 0 14px;min-height:5.8em}
+.wave{display:inline-flex;gap:3px;height:18px;align-items:center;margin-right:9px;vertical-align:middle}
+.wave i{width:3px;height:5px;background:var(--a);border-radius:2px}.on .wave i{animation:w .7s ease-in-out infinite alternate}
+.wave i:nth-child(2){animation-delay:.2s!important}.wave i:nth-child(3){animation-delay:.4s!important}.wave i:nth-child(4){animation-delay:.1s!important}
+@keyframes w{to{height:18px}}
+section{border-top:1px solid var(--line);padding:22px 0 6px;margin-top:22px}
+h2{font-size:20px;margin:0 0 4px;font-weight:600}
+.note{font-size:14px;color:var(--sub);margin:0 0 12px;max-width:66ch}
+#scope{width:100%;height:230px;display:block}
+.two{display:grid;gap:0 44px;grid-template-columns:minmax(0,1fr)}
+.ck{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #0e2836}
+.ck svg{width:24px;height:24px}.ck em{font-style:normal;color:var(--sub);font-size:14px}
+.fee{display:grid;grid-template-columns:104px 1fr 62px;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+.fee div{background:#0a2433;height:18px;border-radius:3px}.fee i{display:block;height:100%;border-radius:3px;background:var(--a)}.fee.w i{background:var(--gold)}.fee b{text-align:right}
+.hold{position:relative;overflow:hidden;width:100%;max-width:440px;min-height:64px;border:1px solid #ff6b5e;color:#ffd9d4;background:#2a0d0e;font-weight:600;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none;display:block}
+.hold::before{content:"";position:absolute;inset:0;background:#c5372d;transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.hold.go::before{transform:scaleX(1);transition:transform 2s linear}.hold span{position:relative}
+footer{font-size:14px;color:var(--sub);margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+@media(min-width:820px){.top{grid-template-columns:430px minmax(0,1fr)}.two{grid-template-columns:1fr 1fr}.say p{font-size:23px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+a{color:var(--a)}header a{padding:10px 0}#scope text{paint-order:stroke;stroke:#03090f;stroke-width:4px}#pe{margin:0 0 14px}h1+div{display:flex;gap:10px;align-items:center}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px 26px;margin:0}
+.kv dt{font-size:14px;color:var(--sub)}.kv dd{margin:0;font-size:22px;font-weight:600}.kv small{display:block;font-size:14px;color:var(--sub);font-weight:400}
+.tr{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:10px 0;border-bottom:1px solid #0e2836}.tr small{color:var(--sub);font-size:14px}.tr b{text-align:right}
+.msg{font-size:16px;margin:12px 0 0;max-width:60ch}
+.bar{border:1px solid #ff6b5e;background:#2a0d0e;border-radius:6px;padding:14px;margin:14px 0 0}.bar p{margin:0 0 10px}
+dialog{width:min(92vw,400px);background:#07151f;color:var(--ink);border:1px solid #ff6b5e;border-radius:8px;padding:20px}
+dialog::backdrop{background:#000b}dialog input{font:inherit;font-size:20px;width:100%;min-height:48px;padding:8px 12px;margin:6px 0 14px;background:#03090f;color:var(--ink);border:1px solid var(--line);border-radius:6px}
+dialog .row{display:flex;gap:10px}dialog .row button{flex:1}.danger{background:#a62a21;border-color:#ff6b5e;color:#fff;font-weight:600}
+@media(max-width:819px){.say p{min-height:0}}
+</style></head><body data-s="watch"><div class="wrap">
+<header><h1>Larry</h1><div><span class="tag">Paper money</span><a href="/classic">Classic</a></div></header>
+<div class="bar" id="halt" hidden role="alert"><p id="hm"></p><button id="resume">Let Larry trade again</button></div>
+<div class="top"><div class="core"><svg viewBox="0 0 400 400" aria-hidden="true" id="ring"></svg>
+<div class="mid"><span id="st">Connecting</span><b id="eq"></b><small id="ch"></small></div></div>
+<div class="say" id="say"><p id="line"></p><button id="talk"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="tl">Read me the briefing</span></button></div></div>
+<section><h2 id="sh">Bitcoin price</h2><p class="note" id="sn"></p><svg id="scope" role="img" aria-label="Bitcoin price over three days with Larry's price levels"></svg></section>
+<div class="two"><section><h2 id="ct">Entry checks</h2><p class="note" id="cn"></p><div id="cks"></div></section>
+<section><h2>What double the fees would do</h2><p class="note">Average simulated profit from 2021 to December 2026, across 15 small variations of the settings he runs today. Results from single settings vary a lot.</p>
+<div class="fee"><span>Old fees</span><div><i style="width:92.9%"></i></div><b>$718</b></div>
+<div class="fee"><span>1.5 times</span><div><i style="width:100%"></i></div><b>$773</b></div>
+<div class="fee w"><span>Double</span><div><i style="width:45.1%"></i></div><b>$349</b></div><p class="note" id="fl"></p></section></div>
+<section><h2>This run</h2><dl class="kv" id="kv"></dl><div id="trs"></div></section>
+<section><h2>Get out now</h2><p class="note">Press and hold for two seconds, then enter your PIN. This closes everything and stops Larry until you let him trade again.</p><button class="hold" id="flat"><span id="ft">Hold to close everything</span></button><p class="msg" id="fm" role="status"></p></section>
+<footer><span id="up"></span> The full tables and the old controls are in <a href="/classic">Classic</a>.</footer>
+</div>
+<dialog id="dlg" aria-labelledby="dh"><form id="pf"><h2 id="dh">Close everything?</h2><p class="note" id="dn"></p><label for="pin">Emergency PIN</label><input id="pin" type="password" autocomplete="off" required><p class="msg" id="pe" role="alert" hidden></p><div class="row"><button type="button" id="no">Cancel</button><button class="danger" id="go">Close it all</button></div></form></dialog>
+<script>
+"use strict";(()=>{
+const $=i=>document.getElementById(i),B=document.body,TZ="America/New_York";
+const has=v=>typeof v==="number"&&isFinite(v);
+const usd=(v,d=0)=>has(v)?(v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"No data";
+const sgn=(v,d=2)=>has(v)?(v>0?"+":"")+usd(v,d):"No data";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const time=t=>new Date(t*1000).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"})+" ET";
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+let D=null,V=null,ty,line="",failed=0;
+let g='<defs><radialGradient id="g"><stop offset="0" stop-color="var(--a)" stop-opacity=".5"/><stop offset=".55" stop-color="var(--a)" stop-opacity=".13"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="200" cy="200" r="165" fill="url(#g)"/>';
+const C=(r,w,da,o=1,c="var(--a)")=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${da}" opacity="${o}"/>`;
+g+=`<g class="r">${C(192,8,"1.6 8.45",.5)}</g><g class="r b">${C(176,3,"190 40 60 78.6",.95)}</g><g class="r c">${C(163,9,"70 442",.9,"var(--gold)")}</g>${C(163,1,"none",.35)}<g class="r">${C(148,14,"26 5",.28)}</g><g class="r b">${C(134,2,"4 10",.8)}</g>`;
+$("ring").innerHTML=g;
+const greet=()=>{const h=+new Date().toLocaleString("en-US",{timeZone:TZ,hour:"numeric",hourCycle:"h23"});return h<12?"Good morning.":h<18?"Good afternoon.":"Good evening."};
+const WHY={snapshot_stale_or_clock_skew:"Larry's updates have stopped arriving",engine_error:"Larry's engine is reporting an error",engine_heartbeat_stale:"Larry's engine has stopped checking in",snapshot_unavailable:"Larry's data is missing",invalid_snapshot:"Larry's data can't be read"};
+const MISS={macro:"the big trend",breakout:"the breakout",trend:"the short-term trend",momentum:"momentum",volume:"trading volume"};
+const join=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+
+/* Turn one reading of the data into everything the page says. */
+function view(d){
+  const a=d.account,p=d.position,pl=d.plan,px=d.price.value,up=pl.side==="LONG",word=up?"long":"short";
+  const inTrade=p.contracts>0,trig=pl.triggers[pl.side],gap=has(px)&&has(trig)?(up?trig-px:px-trig):null;
+  const min=new Date(d.now*1000).getUTCMinutes();
+  let why=null;
+  if(!d.health.healthy&&d.health.reason!=="notifications_pending")why=WHY[d.health.reason]||"Larry's health check failed";
+  else if(d.halt.on)why="Larry is stopped";
+  else if(pl.stale)why="Larry's hourly price check is late";
+  else if(!pl.valid&&min>=10)why="Larry's hourly prices are incomplete";
+  const v={s:why?"alert":inTrade?"trade":"watch",eq:usd(a.equity),pos:inTrade,ck:pl.valid&&!pl.stale&&(d.health.healthy||d.health.reason==="notifications_pending")};
+  const pos=inTrade?`${p.side==="LONG"?"Long":"Short"}, ${plural(p.contracts,"contract")}`:"";
+  v.st=why?(d.halt.on?"Stopped":"Needs attention"):inTrade?pos:"Watching";
+  const day=Math.floor(a.days_running),pnl=has(p.open_pnl_usd)?`${p.open_pnl_usd<0?"Down":"Up"} ${usd(Math.abs(p.open_pnl_usd))} on this trade`:"";
+  v.ch=inTrade?(why?pos+". ":"")+pnl:a.closed_trades?`${sgn(a.net_usd)} after ${plural(a.closed_trades,"trade")}`:`No trades yet, day ${day}`;
+  const stop=has(p.stop)?`The nearest stop is at ${usd(p.stop)}.`:"I can't see a stop level right now.";
+  let say;
+  if(why)say=`${why}. `+(d.halt.on?(inTrade?`A trade is still open: ${pos.toLowerCase()}. His own stops don't run while he is stopped, so use Get out now if you want it closed.`:"There is no open trade."):inTrade?`At the last update a trade was open: ${pos.toLowerCase()}. ${stop}`:"At the last update there was no open trade.");
+  else if(inTrade)say=`We're in a trade. ${pos}, ${pnl.toLowerCase()}. ${stop}`;
+  else{
+    say="All systems are healthy. ";
+    if(!has(px))say+="The Bitcoin price isn't available right now.";
+    else{
+      say+=`Bitcoin is at ${usd(px)}`;
+      if(gap===null)say+=".";
+      else say+=gap>=0?`, ${usd(gap)} ${up?"below":"above"} the level where a ${word} becomes possible.`:`, already ${usd(-gap)} past the level for a ${word}.`;
+      const m=Object.keys(MISS).filter(k=>pl.checks[k]===false);
+      if(v.ck&&m.length)say+=` I'm still waiting on ${join(m.map(k=>MISS[k]))}.`;
+      else if(v.ck&&pl.side&&!m.length)say+=" Every check passed at the last hourly close.";
+    }
+  }
+  v.line=greet()+" "+say;
+  if(inTrade){v.sh=`${p.side==="LONG"?"Long":"Short"} from ${usd(p.average)}`;v.sn="His entry and nearest stop are marked. Entry is the futures price, which can sit slightly away from this spot price."}
+  else{v.sh=gap===null?"Bitcoin price":gap>=0?`${usd(gap)} from a ${word} trigger`:`Past the ${word} trigger`;v.sn="A short needs an hourly close below the lower line, a long one above the upper line. The other checks must agree too."}
+  v.lv=inTrade?[[p.average,"Entry",-8],[p.stop,"Stop",p.side==="LONG"?19:-8]]:[[pl.triggers.LONG,"Buys above",-8],[pl.triggers.SHORT,"Sells below",19]];
+  v.lv=v.lv.filter(x=>has(x[0]));
+  return v}
+
+function draw(){const s=$("scope"),W=s.clientWidth,H=230;if(!W||!V)return;s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const P=D.price.series;
+  if(P.length<2){s.innerHTML=`<text x="4" y="${H/2}" fill="#9cc3d4" font-size="16">Price chart isn't available right now</text>`;return}
+  const all=P.map(p=>p[1]).concat(V.lv.map(l=>l[0])),mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn||1)*.17,lo=mn-pad,hi=mx+pad;
+  const t0=P[0][0],t1=P[P.length-1][0],x=t=>(t-t0)/(t1-t0)*(W-18),y=v=>H-(v-lo)/(hi-lo)*H;
+  let o="";for(let i=0;i<=8;i++)o+=`<path d="M${i*W/8} 0V${H}" stroke="#0d2836"/>`;
+  for(const [v,t,dy] of V.lv)o+=`<path d="M0 ${y(v)}H${W}" stroke="#ffc861" stroke-width="1.5" stroke-dasharray="7 6"/><text x="4" y="${y(v)+dy}" fill="#ffc861" font-size="14">${t} ${usd(v)}</text>`;
+  const pts=P.map(p=>x(p[0]).toFixed(1)+","+y(p[1]).toFixed(1)).join(" "),ex=x(t1),ey=y(P[P.length-1][1]);
+  s.innerHTML=o+`<polyline points="${pts}" fill="none" stroke="var(--a)" stroke-width="7" opacity=".18"/><polyline points="${pts}" fill="none" stroke="var(--a)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${ex}" cy="${ey}" r="13" fill="var(--a)" opacity=".22"/><circle cx="${ex}" cy="${ey}" r="5" fill="var(--a)"/>`}
+
+function checks(){const p=D.plan,up=p.side==="LONG",h=p.hours,days=has(h.breakout)&&h.breakout%24===0?`${h.breakout/24}-day`:`${h.breakout??""}-hour`;
+  const N={macro:"Big trend agrees",breakout:`Breaks a ${days} ${up?"high":"low"}`,trend:`${up?"Above":"Below"} its ${h.trend??""}-hour average`,momentum:`${up?"Rising":"Falling"} over ${h.momentum??""} hours`,volume:"Enough trading volume"};
+  const k=Object.keys(N),ok=V.ck&&p.side,n=k.filter(q=>p.checks[q]===true).length;
+  $("ct").textContent=ok?`${n} of 5 checks for a ${up?"long":"short"}`:"Checks are paused";
+  $("cn").textContent=(V.pos?"These matter for adding to the trade or starting a new one.":"All five must light up before he trades.")+(ok&&has(p.checked_at)?` Last checked at the ${time(p.checked_at)} close.`:"");
+  $("cks").innerHTML=k.map(q=>{const y=ok&&p.checks[q]===true,z=!ok||p.checks[q]===null;return `<div class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="${y?"var(--a)":"#3c6375"}" stroke-width="2"/>${y?'<circle cx="12" cy="12" r="5" fill="var(--a)"/>':""}</svg><span>${esc(N[q])}</span><em>${y?"Yes":z?"No data":"Not yet"}</em></div>`}).join("")}
+
+const speaking=()=>$("say").classList.contains("on");
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}$("say").classList.remove("on");$("tl").textContent="Read me the briefing"};
+const type=(t,anim)=>{line=t;clearInterval(ty);if(!anim||calm.matches){$("line").textContent=t;return}let i=0;ty=setInterval(()=>{i+=2;$("line").textContent=line.slice(0,i);if(i>=line.length)clearInterval(ty)},22)};
+$("talk").onclick=()=>{if(speaking()){hush();return}if(!line)return;
+  const no=()=>{hush();$("tl").textContent="Voice isn't available here"};
+  try{const u=new SpeechSynthesisUtterance(line),v=speechSynthesis.getVoices();const m=v.find(x=>/en-GB/i.test(x.lang)&&/daniel|male|george|arthur/i.test(x.name)&&!/female/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang));if(m)u.voice=m;u.lang="en-GB";u.rate=1.02;u.pitch=.9;u.onend=hush;u.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")hush();else no()};speechSynthesis.cancel();$("say").classList.add("on");$("tl").textContent="Stop";speechSynthesis.speak(u)}catch(e){no()}};
+
+function render(d){const first=!V,old=V&&V.s;D=d;V=view(d);B.dataset.s=V.s;
+  for(const k of["st","eq","ch","sh","sn"])$(k).textContent=V[k];
+  if(!speaking())type(V.line,first||old!==V.s);
+  $("halt").hidden=!d.halt.on;
+  if(d.halt.on)$("hm").textContent=V.pos?"Larry is stopped with a trade still open. His own stops don't run while he is stopped.":"Larry is stopped and won't place any trades.";
+  const f=d.account.fees_usd;$("fl").textContent=f>0?`So far this run has paid ${usd(f,2)} in fees. At double, his result would be ${sgn(d.account.net_usd-f)} instead of ${sgn(d.account.net_usd)}.`:"This run has paid no fees yet.";
+  $("up").textContent=`Updated ${time(d.now)}.`;
+  checks();draw();pending()}
+
+function offline(msg){B.dataset.s="alert";$("st").textContent="No connection";
+  if(!speaking())type(msg+(D?` The figures below are from ${time(D.now)}.`:""),false);
+  if(D)$("up").textContent=`Last updated ${time(D.now)}.`}
+
+async function get(u){const r=await fetch(u,{cache:"no-store"});if(r.status===401){location.href="/login";throw Error("login")}return r.json()}
+let busy=false;
+async function load(){if(busy||document.hidden)return;busy=true;
+  try{const d=await get("/api/cockpit");if(!d.ok)throw Error(d.error);failed=0;render(d)}
+  catch(e){if(e.message!=="login"&&(++failed>1||!D)){V=null;offline("I can't reach Larry's data right now. Larry himself may still be running.")}}
+  busy=false}
+async function numbers(){if(document.hidden)return;try{const d=await get("/api/performance?period=current");if(!d.ok)throw 0;
+  const s=d.trade_stats,b=d.benchmark,k=d.risk,pc=v=>has(v)?(v>0?"+":"")+v.toFixed(2)+"%":"No data";
+  $("kv").innerHTML=[["Result after costs",sgn(d.waterfall.net_usd),pc(d.return_pct)],["Bitcoin over the same time",pc(b.btc_return_pct),""],["Biggest drop",has(k.max_drawdown_usd)?usd(k.max_drawdown_usd):"No data","From his highest point"],["Finished trades",s.closed_trades,`${s.wins} won, ${s.losses} lost`],["Fees paid",usd(d.waterfall.fees_usd,2),""]].map(([a,v,n])=>`<div><dt>${esc(a)}</dt><dd>${esc(v)}${n?`<small>${esc(n)}</small>`:""}</dd></div>`).join("");
+  $("trs").innerHTML=d.trades.slice(0,5).map(t=>`<div class="tr"><span>${t.side==="LONG"?"Long":"Short"}, ${plural(t.max_contracts,"contract")}</span><b>${sgn(t.net)}</b><small>${esc(new Date(t.opened_at).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} ET</small><small>${t.status==="OPEN"?"Still open":"Closed"}</small></div>`).join("")||'<p class="note" style="margin-top:14px">No trades in this run yet.</p>'
+}catch(e){if(!$("kv").innerHTML)$("trs").innerHTML='<p class="note">These figures aren\'t available right now.</p>'}}
+
+/* Emergency close: hold, PIN, then wait for Larry's own confirmation. */
+const KEY="larry-flatten",post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+const mem=v=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem(KEY));v?sessionStorage.setItem(KEY,JSON.stringify(v)):sessionStorage.removeItem(KEY)}catch(e){return null}};
+function pending(){const q=mem();if(!q||!D)return;
+  if(D.flatten.request_id===q.id){const s=D.flatten.status;
+    $("fm").textContent=s==="COMPLETE_FLAT"?"Done. Everything is closed and Larry is stopped.":s==="NO_POSITION"?"Done. There was nothing open, and Larry is stopped.":"Larry tried to close but could not confirm it. Check the position above and try again.";mem(null)}
+  else if(Date.now()-q.at>300000){$("fm").textContent="Larry has not confirmed the close after five minutes. Check the position above and try again.";mem(null)}
+  else $("fm").textContent="Request sent. Waiting for Larry to confirm, usually within a minute."}
+const f=$("flat"),dlg=$("dlg");let h=0;
+const reset=()=>{f.classList.remove("go");$("ft").textContent="Hold to close everything"};
+const down=e=>{if(e.type==="keydown"&&(e.repeat||!/^( |Enter)$/.test(e.key)))return;e.preventDefault();clearTimeout(h);f.classList.add("go");$("ft").textContent="Keep holding";
+  h=setTimeout(()=>{h=0;reset();$("dn").textContent=(D&&V?D.position.contracts?`This closes the open trade and stops Larry.`:"Nothing is open right now, so this will only stop Larry.":"This closes any open trade and stops Larry.");$("pe").hidden=true;$("pin").value="";dlg.showModal();$("pin").focus()},2000)};
+const up=()=>{if(!h)return;clearTimeout(h);h=0;reset()};
+f.addEventListener("pointerdown",down);f.addEventListener("keydown",down);for(const n of["pointerup","pointerleave","pointercancel","keyup","blur"])f.addEventListener(n,up);f.oncontextmenu=e=>e.preventDefault();
+$("no").onclick=()=>dlg.close();dlg.addEventListener("close",()=>{$("pin").value=""});
+$("pf").onsubmit=async e=>{e.preventDefault();const go=$("go"),er=t=>{$("pe").textContent=t;$("pe").hidden=false};go.disabled=true;go.textContent="Sending";$("pe").hidden=true;
+  try{const r=await post("/api/emergency_flatten",{confirm:"FLATTEN",pin:$("pin").value}),d=await r.json();
+    if(r.status===401){location.href="/login";return}
+    if(!d.ok)er(d.error||"The request was refused.");
+    else{mem({id:d.request_id,at:Date.now()});dlg.close();$("fm").textContent="Request sent. Waiting for Larry to confirm, usually within a minute.";load()}}
+  catch(x){er("I couldn't confirm the request went through. Check your connection and try again.")}
+  go.disabled=false;go.textContent="Close it all"};
+let arm=0;$("resume").onclick=async()=>{const b=$("resume");if(!arm){b.textContent="Tap again to let him trade";arm=setTimeout(()=>{arm=0;b.textContent="Let Larry trade again"},4000);return}
+  clearTimeout(arm);arm=0;b.disabled=true;let t="That didn't work. Try again.";
+  try{const r=await post("/api/resume",{set_by:"dashboard"});if((await r.json()).ok)t="Sent. He restarts on his next check."}catch(e){}
+  b.textContent=t;setTimeout(()=>{b.disabled=false;b.textContent="Let Larry trade again"},20000)};
+
+new ResizeObserver(draw).observe($("scope"));
+load();numbers();setInterval(load,15000);setInterval(numbers,300000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){load();numbers()}});
+})();
+</script></body></html>

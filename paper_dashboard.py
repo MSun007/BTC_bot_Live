@@ -71,6 +71,7 @@ def install_dashboard(d, snapshot_loader=None):
             market_client = candidate
         return PaperClient(market_client, account(), read_only=True)
     d.cb = client
+    d.paper_snapshot = snapshot
     d.read_json = read_json
     d.read_text_gcs = read_text
     d.gcs_exists = lambda path: name(path) in snapshot()["objects"]
@@ -190,3 +191,7 @@ def install_dashboard(d, snapshot_loader=None):
     # the paper adapters above.
     import dashboard_clarity
     dashboard_clarity.install(d)
+
+    # New home page; the page built above stays at /classic.
+    import dashboard_cockpit
+    dashboard_cockpit.install(d)
