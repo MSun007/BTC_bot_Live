@@ -58,6 +58,55 @@ def leg_stop(leg: Dict[str, Any], side: str) -> Optional[float]:
     return max(levels) if side == "LONG" else min(levels)
 
 
+def open_legs(engine: Dict[str, Any], signed: int) -> List[Dict[str, Any]]:
+    """Parts of the open trade that Larry still manages.
+
+    Finished parts stay in the leg book with their old stops, so skip them. If the
+    book does not match the position, the engine does not act on these levels.
+    """
+    book = engine.get("position_legs") or {}
+    if not signed or book.get("reconciled") is False:
+        return []
+    return [leg for leg in book.get("legs") or []
+            if leg.get("status", "OPEN") == "OPEN" and _num(leg.get("remaining_contracts", 1))]
+
+
+def live_trade(account: Dict[str, Any], legs: List[Dict[str, Any]], signed: int, price: Optional[float],
+               contract_size: float) -> Optional[Dict[str, Any]]:
+    """Everything the live-trade section shows. None when there is no open trade."""
+    if not signed:
+        return None
+    side, direction = ("LONG", 1) if signed > 0 else ("SHORT", -1)
+    trip = next((t for t in account["trades"] if t["status"] == "OPEN"), {})
+    parts, result_at_stops = [], 0.0
+    for leg in legs:
+        entry, stop, qty = _num(leg.get("entry_price")), leg_stop(leg, side), _num(leg.get("remaining_contracts"))
+        parts.append({"contracts": qty, "entry": entry, "stop": stop, "target": _num(leg.get("tp1_trigger")),
+                      "target_done": bool(leg.get("tp1_done")), "trailing": bool(leg.get("tsl_active")),
+                      "protected": bool(leg.get("profit_protection_active"))})
+        if result_at_stops is not None:
+            result_at_stops = (result_at_stops + direction * (stop - entry) * contract_size * qty
+                               if entry and stop and qty else None)
+    stops = [p["stop"] for p in parts if p["stop"]]
+    targets = [p for p in parts if p["target"] and not p["target_done"]]
+    stop = (max(stops) if signed > 0 else min(stops)) if stops else None
+    target = min(targets, key=lambda p: direction * p["target"]) if targets else None
+    qty = target["contracts"] if target else None
+    return {
+        "stop": stop, "stop_away": direction * (price - stop) if price and stop else None,
+        "target": target["target"] if target else None,
+        "target_away": direction * (target["target"] - price) if price and target else None,
+        # The engine closes half of that part, rounded up.
+        "target_closes": math.ceil(qty / 2) if qty else None,
+        "targets_done": bool(parts) and all(p["target_done"] for p in parts),
+        "trailing": any(p["trailing"] for p in parts),
+        "result_at_stops_usd": result_at_stops if parts else None,
+        "opened_at": _epoch(trip.get("opened_at")), "hold_hours": trip.get("hold_hours"),
+        "net_usd": trip.get("net"), "banked_usd": trip.get("gross"), "fees_usd": trip.get("fees"),
+        "funding_usd": trip.get("funding"), "adds": trip.get("adds"), "parts": parts,
+    }
+
+
 def watched_side(plan: Dict[str, Any], signed: int, price: Optional[float]) -> Optional[str]:
     """Which direction the page should talk about."""
     if signed:
@@ -100,8 +149,8 @@ def build(snapshot: Dict[str, Any], prices: Sequence[Tuple[float, float]] = (),
     scenario = (plan.get("scenarios") or {}).get(side) or {}
     checks = scenario.get("checks") or {}
     bar = _epoch(plan.get("bar_start"))
-    legs = (engine.get("position_legs") or {}).get("legs") or [] if signed else []
-    stops = [s for s in (leg_stop(leg, side) for leg in legs) if s]
+    size = _num(json.loads(objects.get("strategy_config.json") or "{}").get("CONTRACT_SIZE_BTC")) or 0.01
+    trade = live_trade(account, open_legs(engine, signed), signed, price, size)
     trigger = plan.get("entry_trigger") or {}
     kill = engine.get("kill_switch") or {}
     last = engine.get("emergency_flatten_last") or {}
@@ -120,8 +169,9 @@ def build(snapshot: Dict[str, Any], prices: Sequence[Tuple[float, float]] = (),
             "average": position["average"], "mark": position["mark"],
             "open_pnl_usd": position["open_pnl_usd"],
             # The stop price reaches first.
-            "stop": (max(stops) if signed > 0 else min(stops)) if stops else None,
+            "stop": trade["stop"] if trade else None,
         },
+        "trade": trade,
         "plan": {
             "valid": plan.get("valid") is True,
             "stale": bar is None or now - bar > PLAN_STALE_SECONDS,
