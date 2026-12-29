@@ -48,6 +48,9 @@ a{color:var(--a)}header a{padding:10px 0}#scope text{paint-order:stroke;stroke:#
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px 26px;margin:0}
 .kv dt{font-size:14px;color:var(--sub)}.kv dd{margin:0;font-size:22px;font-weight:600}.kv small{display:block;font-size:14px;color:var(--sub);font-weight:400}
 .tr{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:10px 0;border-bottom:1px solid #0e2836}.tr small{color:var(--sub);font-size:14px}.tr b{text-align:right}
+.track{position:relative;height:74px;margin:6px 0 18px}.track>i{position:absolute;top:34px;height:6px;border-radius:3px;left:0;right:0;background:#0a2433}.track .fill{right:auto;background:var(--a);opacity:.75}.track .dot{right:auto;top:26px;width:22px;height:22px;border-radius:50%;margin-left:-11px;background:var(--a);box-shadow:0 0 16px var(--a)}.track .tick{right:auto;top:28px;width:2px;height:18px;border-radius:0;background:var(--ink)}
+.track span{position:absolute;font-size:14px;color:var(--gold);white-space:nowrap}.track .l{left:0;bottom:0}.track .rr{right:0;bottom:0}.track .e{top:0;color:var(--sub);transform:translateX(-50%)}
+.kv .up{color:#4df0a6}.kv .dn{color:#ff8a80}
 .msg{font-size:16px;margin:12px 0 0;max-width:60ch}
 .bar{border:1px solid #ff6b5e;background:#2a0d0e;border-radius:6px;padding:14px;margin:14px 0 0}.bar p{margin:0 0 10px}
 dialog{width:min(92vw,400px);background:#07151f;color:var(--ink);border:1px solid #ff6b5e;border-radius:8px;padding:20px}
@@ -60,6 +63,7 @@ dialog .row{display:flex;gap:10px}dialog .row button{flex:1}.danger{background:#
 <div class="top"><div class="core"><svg viewBox="0 0 400 400" aria-hidden="true" id="ring"></svg>
 <div class="mid"><span id="st">Connecting</span><b id="eq"></b><small id="ch"></small></div></div>
 <div class="say" id="say"><p id="line"></p><button id="talk"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="tl">Read me the briefing</span></button></div></div>
+<section id="live" hidden><h2>Live trade</h2><p class="note" id="ln"></p><div class="track" id="track" aria-hidden="true"></div><dl class="kv" id="lk"></dl><div id="lp"></div></section>
 <section><h2 id="sh">Bitcoin price</h2><p class="note" id="sn"></p><svg id="scope" role="img" aria-label="Bitcoin price over three days with Larry's price levels"></svg></section>
 <div class="two"><section><h2 id="ct">Entry checks</h2><p class="note" id="cn"></p><div id="cks"></div></section>
 <section><h2>What double the fees would do</h2><p class="note">Average simulated profit from 2021 to December 2026, across 15 small variations of the settings he runs today. Results from single settings vary a lot.</p>
@@ -123,9 +127,9 @@ function view(d){
     }
   }
   v.line=greet()+" "+say;
-  if(inTrade){v.sh=`${p.side==="LONG"?"Long":"Short"} from ${usd(p.average)}`;v.sn="His entry and nearest stop are marked. Entry is the futures price, which can sit slightly away from this spot price."}
+  if(inTrade){v.sh=`${p.side==="LONG"?"Long":"Short"} from ${usd(p.average)}`;v.sn="His entry, nearest stop and next profit target are marked. Entry is the futures price, which can sit slightly away from this spot price."}
   else{v.sh=gap===null?"Bitcoin price":gap>=0?`${usd(gap)} from a ${word} trigger`:`Past the ${word} trigger`;v.sn="A short needs an hourly close below the lower line, a long one above the upper line. The other checks must agree too."}
-  v.lv=inTrade?[[p.average,"Entry",-8],[p.stop,"Stop",p.side==="LONG"?19:-8]]:[[pl.triggers.LONG,"Buys above",-8],[pl.triggers.SHORT,"Sells below",19]];
+  v.lv=inTrade?[[p.average,"Entry",p.side==="LONG"?-8:19],[p.stop,"Stop",p.side==="LONG"?19:-8],[d.trade&&d.trade.target,"Target",p.side==="LONG"?-8:19]]:[[pl.triggers.LONG,"Buys above",-8],[pl.triggers.SHORT,"Sells below",19]];
   v.lv=v.lv.filter(x=>has(x[0]));
   return v}
 
@@ -135,9 +139,28 @@ function draw(){const s=$("scope"),W=s.clientWidth,H=230;if(!W||!V)return;s.setA
   const all=P.map(p=>p[1]).concat(V.lv.map(l=>l[0])),mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn||1)*.17,lo=mn-pad,hi=mx+pad;
   const t0=P[0][0],t1=P[P.length-1][0],x=t=>(t-t0)/(t1-t0)*(W-18),y=v=>H-(v-lo)/(hi-lo)*H;
   let o="";for(let i=0;i<=8;i++)o+=`<path d="M${i*W/8} 0V${H}" stroke="#0d2836"/>`;
-  for(const [v,t,dy] of V.lv)o+=`<path d="M0 ${y(v)}H${W}" stroke="#ffc861" stroke-width="1.5" stroke-dasharray="7 6"/><text x="4" y="${y(v)+dy}" fill="#ffc861" font-size="14">${t} ${usd(v)}</text>`;
+  for(const [v,t,dy] of V.lv)o+=`<path d="M0 ${y(v)}H${W}" stroke="#ffc861" stroke-width="1.5" stroke-dasharray="7 6"/><text x="${t==="Entry"?W*.45:4}" y="${y(v)+dy}" fill="#ffc861" font-size="14">${t} ${usd(v)}</text>`;
   const pts=P.map(p=>x(p[0]).toFixed(1)+","+y(p[1]).toFixed(1)).join(" "),ex=x(t1),ey=y(P[P.length-1][1]);
   s.innerHTML=o+`<polyline points="${pts}" fill="none" stroke="var(--a)" stroke-width="7" opacity=".18"/><polyline points="${pts}" fill="none" stroke="var(--a)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${ex}" cy="${ey}" r="13" fill="var(--a)" opacity=".22"/><circle cx="${ex}" cy="${ey}" r="5" fill="var(--a)"/>`}
+
+const held=h=>{if(!has(h))return"No data";const m=Math.round(h*60),D=Math.floor(m/1440),H=Math.floor(m%1440/60),M=m%60;return D?`${plural(D,"day")} ${H} hr`:H?`${H} hr ${M} min`:`${M} min`};
+const stamp=t=>has(t)?new Date(t*1000).toLocaleString("en-US",{timeZone:TZ,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" ET":"";
+/* The live-trade section. It exists only while a trade is open. */
+function live(){const t=D.trade,p=D.position,px=D.price.value;$("live").hidden=!t;if(!t)return;
+  const away=(v,past)=>!has(v)?"":v>=0?`${usd(v)} away${has(px)?` (${(v/px*100).toFixed(1)}%)`:""}`:past;
+  $("ln").textContent=`${p.side==="LONG"?"Long":"Short"} ${plural(p.contracts,"contract")} at an average of ${usd(p.average)}${t.adds?`, added to ${t.adds===1?"once":t.adds+" times"}`:""}.`;
+  const cls=v=>has(v)&&v?v>0?"up":"dn":"";
+  const goal=has(t.target)?[usd(t.target),away(t.target_away,"Reached, closing part now"),has(t.target_closes)?`Closes ${t.target_closes} of ${p.contracts}`:""]:t.targets_done?["Reached",t.trailing?"The rest follows a moving stop":"The rest is still running",""]:["No data","",""];
+  const cost=[has(t.funding_usd)&&t.funding_usd?`Funding ${sgn(t.funding_usd)}`:""];
+  const rows=[["Result after costs",sgn(t.net_usd),has(t.banked_usd)&&t.banked_usd?`Includes ${sgn(t.banked_usd)} already banked`:"Fees already taken off",cls(t.net_usd)],
+    ["Nearest stop",has(t.stop)?usd(t.stop):"No data",away(t.stop_away,"Reached, closing now"),t.trailing?"Moving with the price":""],
+    ["Next profit target",...goal],["Time in the trade",held(t.hold_hours),t.opened_at?`Since ${stamp(t.opened_at)}`:""],
+    ["Fees so far",usd(t.fees_usd,2),...cost],["If every stop hits",has(t.result_at_stops_usd)?sgn(t.result_at_stops_usd,0):"No data","On what is still open, before fees",cls(t.result_at_stops_usd)]];
+  $("lk").innerHTML=rows.map(([a,v,n,x])=>{const c=x==="up"||x==="dn"?x:"",m=c?"":x;return `<div><dt>${esc(a)}</dt><dd class="${c}">${esc(v)}${n?`<small>${esc(n)}</small>`:""}${m?`<small>${esc(m)}</small>`:""}</dd></div>`}).join("");
+  const k=$("track"),ok=has(t.stop)&&has(t.target)&&has(px)&&t.stop!==t.target;k.hidden=!ok;
+  if(ok){const at=v=>Math.min(100,Math.max(0,(v-t.stop)/(t.target-t.stop)*100)),e=at(p.average),inside=(p.average-t.stop)*(t.target-p.average)>0;
+    k.innerHTML=`<i></i><i class="fill" style="width:${at(px)}%"></i>${inside?`<i class="tick" style="left:${e}%"></i><span class="e" style="left:${Math.min(88,Math.max(12,e))}%">Entry</span>`:""}<i class="dot" style="left:${at(px)}%"></i><span class="l">Stop ${usd(t.stop)}</span><span class="rr">Target ${usd(t.target)}</span>`}
+  $("lp").innerHTML=t.parts.length>1?'<p class="note" style="margin-top:18px">Larry protects each part of this trade separately.</p>'+t.parts.map(q=>`<div class="tr"><span>${has(q.contracts)?plural(q.contracts,"contract"):"Part"} from ${usd(q.entry)}</span><b>Stop ${usd(q.stop)}</b><small>${q.target_done?"Target reached":`Target ${usd(q.target)}`}</small><small style="text-align:right">${q.trailing?"Moving stop":q.protected?"Moved to cover costs":"First stop"}</small></div>`).join(""):""}
 
 function checks(){const p=D.plan,up=p.side==="LONG",h=p.hours,days=has(h.breakout)&&h.breakout%24===0?`${h.breakout/24}-day`:`${h.breakout??""}-hour`;
   const N={macro:"Big trend agrees",breakout:`Breaks a ${days} ${up?"high":"low"}`,trend:`${up?"Above":"Below"} its ${h.trend??""}-hour average`,momentum:`${up?"Rising":"Falling"} over ${h.momentum??""} hours`,volume:"Enough trading volume"};
@@ -160,7 +183,7 @@ function render(d){const first=!V,old=V&&V.s;D=d;V=view(d);B.dataset.s=V.s;
   if(d.halt.on)$("hm").textContent=V.pos?"Larry is stopped with a trade still open. His own stops don't run while he is stopped.":"Larry is stopped and won't place any trades.";
   const f=d.account.fees_usd;$("fl").textContent=f>0?`So far this run has paid ${usd(f,2)} in fees. At double, his result would be ${sgn(d.account.net_usd-f)} instead of ${sgn(d.account.net_usd)}.`:"This run has paid no fees yet.";
   $("up").textContent=`Updated ${time(d.now)}.`;
-  checks();draw();pending()}
+  live();checks();draw();pending()}
 
 function offline(msg){B.dataset.s="alert";$("st").textContent="No connection";
   if(!speaking())type(msg+(D?` The figures below are from ${time(D.now)}.`:""),false);

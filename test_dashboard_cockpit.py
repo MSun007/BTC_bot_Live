@@ -59,6 +59,40 @@ class BuildTests(unittest.TestCase):
         legs = [{"firm_stop": 47000.0}, {"firm_stop": 46000.0, "tsl_active": True, "tsl_stop": 47500.0}]
         self.assertEqual(cockpit.build(snapshot(signed=1, average=48000.0, legs=legs), [], NOW)["position"]["stop"], 47500.0)
 
+    def test_live_trade_ignores_finished_parts_and_reports_distances(self):
+        legs = [{"status": "CLOSED", "remaining_contracts": 0, "entry_price": 48500.0, "firm_stop": 48050.0, "tp1_trigger": 47900.0},
+                {"status": "OPEN", "remaining_contracts": 3, "entry_price": 48200.0, "firm_stop": 49700.0, "tp1_trigger": 46700.0},
+                {"status": "OPEN", "remaining_contracts": 1, "entry_price": 48000.0, "firm_stop": 49500.0, "tp1_trigger": 46500.0,
+                 "tp1_done": True, "tsl_active": True, "tsl_stop": 49000.0}]
+        snap = snapshot(signed=-4, average=48150.0, legs=legs)
+        account = json.loads(snap["objects"]["paper_account.json"])
+        account.update(fees=1.5, fills=[{"trade_time": iso(NOW - 5 * 3600), "side": "SELL", "size": "4", "price": "48150",
+                                         "commission": "1.5", "gross": 0, "before_signed": 0, "after_signed": -4}])
+        snap["objects"]["paper_account.json"] = json.dumps(account)
+        out = cockpit.build(snap, [(NOW - 60, 47800.0)], NOW)
+        trade = out["trade"]
+        self.assertEqual(out["position"]["stop"], 49000.0)
+        self.assertEqual(len(trade["parts"]), 2)
+        self.assertAlmostEqual(trade["stop_away"], 1200.0)
+        self.assertEqual((trade["target"], trade["target_closes"]), (46700.0, 2))
+        self.assertAlmostEqual(trade["target_away"], 1100.0)
+        self.assertAlmostEqual(trade["result_at_stops_usd"], -(1500 * .03 + 1000 * .01))
+        self.assertAlmostEqual(trade["hold_hours"], 5.0)
+        self.assertAlmostEqual(trade["fees_usd"], 1.5)
+        self.assertAlmostEqual(trade["net_usd"], (48150 - 47900) * .04 - 1.5)
+
+    def test_live_trade_for_a_long_and_when_flat_or_unmatched(self):
+        legs = [{"status": "OPEN", "remaining_contracts": 1, "entry_price": 47000.0, "firm_stop": 45500.0, "tp1_trigger": 48500.0}]
+        trade = cockpit.build(snapshot(signed=1, average=47000.0, legs=legs), [(NOW - 60, 47800.0)], NOW)["trade"]
+        self.assertEqual((trade["stop_away"], trade["target_away"], trade["target_closes"]), (2300.0, 700.0, 1))
+        self.assertIsNone(cockpit.build(snapshot(legs=legs), [], NOW)["trade"])
+        snap = snapshot(signed=1, average=47000.0)
+        engine = json.loads(snap["objects"]["perp_engine_state.json"])
+        engine["position_legs"] = {"reconciled": False, "legs": legs}
+        snap["objects"]["perp_engine_state.json"] = json.dumps(engine)
+        trade = cockpit.build(snap, [], NOW)["trade"]
+        self.assertEqual((trade["stop"], trade["target"], trade["result_at_stops_usd"], trade["parts"]), (None, None, None, []))
+
     def test_stale_and_missing_data_are_reported_not_invented(self):
         out = cockpit.build(snapshot(plan={"bar_start": NOW - 4 * 3600}), [], NOW)
         self.assertTrue(out["plan"]["stale"])
@@ -123,7 +157,7 @@ class InstallTests(unittest.TestCase):
         self.assertNotIn("secret detail", response.get_data(as_text=True))
 
     def test_image_patch_produces_the_same_hooks(self):
-        path = ROOT / "deploy/dashboard-20261229-cockpit/apply_cockpit.py"
+        path = ROOT / "deploy/dashboard-20261229-livetrade/apply_cockpit.py"
         spec = importlib.util.spec_from_file_location("apply_cockpit", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
