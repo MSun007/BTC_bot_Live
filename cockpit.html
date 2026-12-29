@@ -129,7 +129,7 @@ function view(d){
   v.line=greet()+" "+say;
   if(inTrade){v.sh=`${p.side==="LONG"?"Long":"Short"} from ${usd(p.average)}`;v.sn="His entry, nearest stop and next profit target are marked. Entry is the futures price, which can sit slightly away from this spot price."}
   else{v.sh=gap===null?"Bitcoin price":gap>=0?`${usd(gap)} from a ${word} trigger`:`Past the ${word} trigger`;v.sn="A short needs an hourly close below the lower line, a long one above the upper line. The other checks must agree too."}
-  v.lv=inTrade?[[p.average,"Entry",-8],[p.stop,"Stop",p.side==="LONG"?19:-8],[d.trade&&d.trade.target,"Target",p.side==="LONG"?-8:19]]:[[pl.triggers.LONG,"Buys above",-8],[pl.triggers.SHORT,"Sells below",19]];
+  v.lv=inTrade?[[p.average,"Entry",p.side==="LONG"?-8:19],[p.stop,"Stop",p.side==="LONG"?19:-8],[d.trade&&d.trade.target,"Target",p.side==="LONG"?-8:19]]:[[pl.triggers.LONG,"Buys above",-8],[pl.triggers.SHORT,"Sells below",19]];
   v.lv=v.lv.filter(x=>has(x[0]));
   return v}
 
